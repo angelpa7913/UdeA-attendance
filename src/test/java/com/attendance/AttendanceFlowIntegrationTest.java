@@ -1,0 +1,198 @@
+package com.attendance;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OidcLoginRequestPostProcessor;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.attendance.enrollment.api.CourseSummary;
+import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
+import com.attendance.session.api.CurrentToken;
+import com.attendance.session.api.GetCurrentTokenUseCase;
+
+/**
+ * <h2>Propósito</h2>
+ * Prueba de punta a punta con la aplicación completa: seguridad real, todos los módulos, base de
+ * datos H2 y las mismas migraciones Flyway de producción. Solo el login con el proveedor se simula
+ * ({@code oidcLogin()}), porque depende de un servicio externo.
+ *
+ * <h2>Recorrido</h2>
+ * Instructor inicial importa un CSV → abre una sesión → participantes escanean (con sesión y sin
+ * ella) → duplicado y no inscrito → contador → cierra → descarga el reporte → escaneo tardío.
+ *
+ * <h2>Por qué no hay internet</h2>
+ * Con {@code issuer-uri} Spring descarga la configuración del proveedor al arrancar. Aquí el registro
+ * {@code oidc} apunta a un proveedor "offline" con URLs escritas a mano que nunca se llaman.
+ */
+@SpringBootTest(properties = {
+    "spring.datasource.url=jdbc:h2:mem:e2e;DB_CLOSE_DELAY=-1",
+    "spring.datasource.username=sa",
+    "spring.datasource.password=",
+    "OIDC_CLIENT_ID=test-client",
+    "OIDC_CLIENT_SECRET=test-secret",
+    "OIDC_ISSUER_URI=https://unused.example.com",
+    "spring.security.oauth2.client.registration.oidc.provider=offline",
+    "spring.security.oauth2.client.provider.offline.authorization-uri=https://idp.example.com/authorize",
+    "spring.security.oauth2.client.provider.offline.token-uri=https://idp.example.com/token",
+    "spring.security.oauth2.client.provider.offline.jwk-set-uri=https://idp.example.com/jwks",
+    "spring.security.oauth2.client.provider.offline.user-name-attribute=sub",
+    "attendance.institution-name=Institución de prueba",
+    "attendance.allowed-email-domains=example.com",
+    "attendance.instructor-emails=profe@example.com"
+})
+@AutoConfigureMockMvc
+class AttendanceFlowIntegrationTest {
+
+    private static final String INSTRUCTOR = "profe@example.com";
+    private static final String ANA = "ana@example.com";
+    private static final String BRUNO = "bruno@example.com";
+    private static final String OUTSIDER = "intruso@example.com";
+    private static final String CSV = """
+            email,full_name,course_code,course_group,course_name,external_id
+            ana@example.com,Ana Prueba,MAT-101,01,Cálculo,A-1
+            bruno@example.com,Bruno Prueba,MAT-101,01,Cálculo,B-2
+            """;
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private ListInstructorCoursesUseCase listInstructorCourses;
+
+    @Autowired
+    private GetCurrentTokenUseCase getCurrentToken;
+
+    @Test
+    void fullAttendanceFlow() throws Exception {
+        final long courseId = importCourse();
+        final long sessionId = startSession(courseId);
+
+        // Participante con sesión iniciada: registra de una vez; el segundo escaneo es duplicado.
+        attend(ANA, sessionId).andExpect(content().string(containsString("Asistencia registrada")));
+        attend(ANA, sessionId).andExpect(content().string(containsString("Ya habías registrado")));
+        // Alguien que no está en el curso.
+        attend(OUTSIDER, sessionId).andExpect(content().string(containsString("No estás inscrito")));
+        // Participante sin sesión: valida el QR, va al login y al volver registra.
+        scanBeforeLogin(BRUNO, sessionId);
+
+        mvc.perform(get("/instructor/sessions/{id}/count", sessionId).with(user(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2));
+
+        final String token = currentToken(sessionId);
+        closeSession(sessionId);
+        downloadReport(sessionId);
+
+        // Escaneo tardío con un QR que era válido: la sesión ya está cerrada.
+        mvc.perform(get("/attend").param("t", token).with(user(ANA)))
+                .andExpect(content().string(containsString("La sesión ya fue cerrada")));
+    }
+
+    @Test
+    void participantCannotUseInstructorPages() throws Exception {
+        mvc.perform(get("/instructor/courses").with(user(ANA)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void anonymousUserIsSentToLoginForProtectedPages() throws Exception {
+        mvc.perform(get("/instructor/courses"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("http://localhost/oauth2/authorization/oidc"));
+    }
+
+    // --- Pasos ---
+
+    private long importCourse() throws Exception {
+        final MockMultipartFile file =
+                new MockMultipartFile("file", "inscritos.csv", "text/csv", CSV.getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/instructor/courses/import").file(file).with(user(INSTRUCTOR)).with(csrf()))
+                .andExpect(redirectedUrl("/instructor/courses"));
+
+        mvc.perform(get("/instructor/courses").with(user(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("MAT-101")));
+        return listInstructorCourses.coursesOf(INSTRUCTOR).stream()
+                .filter(course -> "MAT-101".equals(course.code()))
+                .map(CourseSummary::id)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private long startSession(long courseId) throws Exception {
+        final MvcResult result = mvc.perform(post("/instructor/sessions")
+                        .param("courseId", String.valueOf(courseId)).with(user(INSTRUCTOR)).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        final String location = result.getResponse().getRedirectedUrl();
+        assertThat(location).startsWith("/instructor/sessions/");
+        final long sessionId = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+
+        mvc.perform(get("/instructor/sessions/{id}", sessionId).with(user(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"qr\"")));
+        mvc.perform(get("/instructor/sessions/{id}/qr.png", sessionId).with(user(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"));
+        return sessionId;
+    }
+
+    private ResultActions attend(String email, long sessionId) throws Exception {
+        return mvc.perform(get("/attend").param("t", currentToken(sessionId)).with(user(email)))
+                .andExpect(status().isOk());
+    }
+
+    private void scanBeforeLogin(String email, long sessionId) throws Exception {
+        final MockHttpSession httpSession = new MockHttpSession();
+        mvc.perform(get("/attend").param("t", currentToken(sessionId)).session(httpSession))
+                .andExpect(redirectedUrl("/attend/confirm"));
+        mvc.perform(get("/attend/confirm").session(httpSession).with(user(email)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Asistencia registrada")));
+    }
+
+    private void closeSession(long sessionId) throws Exception {
+        mvc.perform(post("/instructor/sessions/{id}/close", sessionId).with(user(INSTRUCTOR)).with(csrf()))
+                .andExpect(redirectedUrl("/instructor/sessions/" + sessionId + "/report"));
+    }
+
+    private void downloadReport(long sessionId) throws Exception {
+        final String csv = mvc.perform(get("/instructor/sessions/{id}/report/download", sessionId)
+                        .param("format", "CSV").with(user(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("attachment")))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(csv).contains(ANA, BRUNO, "MAT-101").doesNotContain(OUTSIDER);
+    }
+
+    // --- Utilidades ---
+
+    private String currentToken(long sessionId) {
+        return getCurrentToken.currentToken(sessionId, INSTRUCTOR).map(CurrentToken::value).orElseThrow();
+    }
+
+    private static OidcLoginRequestPostProcessor user(String email) {
+        return oidcLogin().idToken(token -> token.subject(email).claim("email", email));
+    }
+}
