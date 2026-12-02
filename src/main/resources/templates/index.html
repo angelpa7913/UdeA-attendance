@@ -8,8 +8,12 @@ Propósito: página pública de inicio.
     2. Si no hay sesión: botón "Iniciar sesión" → /oauth2/authorization/oidc.
     3. Si hay sesión y es INSTRUCTOR: enlace a /instructor/courses.
     4. Si es PARTICIPANT: texto "Escanea el QR que proyecta tu instructor".
-  Depende de: thymeleaf-extras-springsecurity6 (sec:authorize) o un atributo currentUser en el modelo.
+    5. Si hay sesión: botón "Cerrar sesión" (POST /logout; th:action agrega el token CSRF).
+  Modelo: institutionName (InstitutionModelAdvice) y currentUser (HomeController, solo si hay sesión).
+  El rol no es una authority de Spring Security, por eso se decide con currentUser.instructor.
+  Depende de: HomeController.
 -->
+
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -19,7 +23,21 @@ Propósito: página pública de inicio.
 <body>
     <main>
         <h1 th:text="${institutionName}">Institución</h1>
-        <!-- TODO: botón de login / enlaces según el rol -->
+        <section th:if="${currentUser == null}">
+            <p>Inicia sesión con tu cuenta institucional para registrar tu asistencia.</p>
+            <a th:href="@{/oauth2/authorization/oidc}">Iniciar sesión</a>
+        </section>
+
+        <section th:unless="${currentUser == null}">
+            <p>Hola, <strong th:text="${currentUser.displayName}">Usuario</strong></p>
+            <p th:if="${currentUser.instructor}">
+                <a th:href="@{/instructor/courses}">Ir a mis cursos</a>
+            </p>
+            <p th:unless="${currentUser.instructor}">Escanea el QR que proyecta tu instructor.</p>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit">Cerrar sesión</button>
+            </form>
+        </section>
     </main>
 </body>
 </html>

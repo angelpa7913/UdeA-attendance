@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,7 @@ import com.attendance.attendance.domain.AttendanceRecord;
 import com.attendance.enrollment.api.CheckEnrollmentUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -58,16 +60,19 @@ class RegisterAttendanceServiceTest {
     private static final long COURSE_ID = 9L;
     private static final long PARTICIPANT_ID = 3L;
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
+    private static final int LOGIN_GRACE_SECONDS = 120;
+    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
+            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS), List.of());
 
     private final ValidateTokenUseCase validateToken = mock(ValidateTokenUseCase.class);
     private final CheckEnrollmentUseCase checkEnrollment = mock(CheckEnrollmentUseCase.class);
     private final AttendanceRepository repository = mock(AttendanceRepository.class);
     private final RegisterAttendanceService service = new RegisterAttendanceService(validateToken, checkEnrollment,
-            repository, Clock.fixed(NOW, ZoneOffset.UTC));
+            repository, PROPERTIES, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void returnsInvalidTokenWhenValidationFails() {
-        when(validateToken.validate(TOKEN)).thenReturn(Optional.empty());
+        when(validateToken.validateAt(TOKEN, NOW)).thenReturn(Optional.empty());
 
         assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.InvalidToken.class);
         verifyNoInteractions(checkEnrollment);
@@ -115,8 +120,37 @@ class RegisterAttendanceServiceTest {
         verify(repository).save(new AttendanceRecord(SESSION_ID, PARTICIPANT_ID, NOW));
     }
 
+    // --- Escaneo sin sesión: el token se valida contra el instante del escaneo ---
+
+    @Test
+    void validatesTokenAgainstScanInstantWithinLoginGrace() {
+        final Instant scannedAt = NOW.minusSeconds(LOGIN_GRACE_SECONDS);
+        when(validateToken.validateAt(TOKEN, scannedAt))
+                .thenReturn(Optional.of(new ValidatedSession(SESSION_ID, COURSE_ID, true)));
+        when(checkEnrollment.findParticipantId(EMAIL, COURSE_ID)).thenReturn(Optional.of(PARTICIPANT_ID));
+        when(repository.save(any())).thenReturn(true);
+
+        assertThat(service.register(TOKEN, EMAIL, scannedAt))
+                .isEqualTo(new RegistrationResult.Registered(SESSION_ID, NOW));
+    }
+
+    @Test
+    void rejectsScanOlderThanLoginGrace() {
+        final Instant scannedAt = NOW.minusSeconds(LOGIN_GRACE_SECONDS + 1);
+
+        assertThat(service.register(TOKEN, EMAIL, scannedAt)).isInstanceOf(RegistrationResult.InvalidToken.class);
+        verifyNoInteractions(validateToken, checkEnrollment);
+    }
+
+    @Test
+    void rejectsScanInstantInTheFuture() {
+        assertThat(service.register(TOKEN, EMAIL, NOW.plusSeconds(1)))
+                .isInstanceOf(RegistrationResult.InvalidToken.class);
+        verifyNoInteractions(validateToken, checkEnrollment);
+    }
+
     private void session(boolean open) {
-        when(validateToken.validate(TOKEN)).thenReturn(Optional.of(new ValidatedSession(SESSION_ID, COURSE_ID, open)));
+        when(validateToken.validateAt(TOKEN, NOW)).thenReturn(Optional.of(new ValidatedSession(SESSION_ID, COURSE_ID, open)));
     }
 
     private void enrolled() {

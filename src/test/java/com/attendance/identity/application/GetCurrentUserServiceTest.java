@@ -2,12 +2,14 @@ package com.attendance.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.application.port.out.AuthenticatedUserProvider.AuthenticatedUser;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -39,25 +41,49 @@ class GetCurrentUserServiceTest {
 
     private static final AuthenticatedUser USER =
             new AuthenticatedUser("sub-1", "ana@example.com", "Ana Prueba");
+    private static final AttendanceProperties NO_ALLOWLIST = properties(List.of());
 
     @Test
     void returnsEmptyWhenNoAuthenticatedUser() {
-        final GetCurrentUserService service = new GetCurrentUserService(Optional::empty, email -> true);
+        final GetCurrentUserService service = new GetCurrentUserService(Optional::empty, email -> true, NO_ALLOWLIST);
 
         assertThat(service.currentUser()).isEmpty();
     }
 
     @Test
     void assignsInstructorRoleWhenDirectorySaysSo() {
-        final GetCurrentUserService service = new GetCurrentUserService(() -> Optional.of(USER), email -> true);
+        final GetCurrentUserService service =
+                new GetCurrentUserService(() -> Optional.of(USER), email -> true, NO_ALLOWLIST);
 
         assertThat(service.currentUser()).map(CurrentUser::role).contains("INSTRUCTOR");
     }
 
     @Test
     void assignsParticipantRoleByDefault() {
-        final GetCurrentUserService service = new GetCurrentUserService(() -> Optional.of(USER), email -> false);
+        final GetCurrentUserService service =
+                new GetCurrentUserService(() -> Optional.of(USER), email -> false, NO_ALLOWLIST);
 
         assertThat(service.currentUser()).map(CurrentUser::role).contains("PARTICIPANT");
+    }
+
+    @Test
+    void assignsInstructorRoleWhenEmailIsInConfiguredListEvenWithoutCourses() {
+        final GetCurrentUserService service = new GetCurrentUserService(() -> Optional.of(USER), email -> false,
+                properties(List.of("ANA@example.com")));
+
+        assertThat(service.currentUser()).map(CurrentUser::role).contains("INSTRUCTOR");
+    }
+
+    @Test
+    void ignoresBlankEntriesInConfiguredList() {
+        // Así llega INSTRUCTOR_EMAILS vacío desde el .env: no debe dar el rol a nadie.
+        final AttendanceProperties properties = properties(List.of(""));
+
+        assertThat(properties.instructorEmails()).isEmpty();
+    }
+
+    private static AttendanceProperties properties(List<String> instructorEmails) {
+        return new AttendanceProperties("Institución", List.of("example.com"),
+                new AttendanceProperties.Qr(20, 1, 120), instructorEmails);
     }
 }

@@ -6,6 +6,12 @@ spring:
   application:
     name: attendance
 
+  # Carga el .env de la raíz del proyecto (formato KEY=valor, compatible con .properties).
+  # "optional:" evita fallar donde no existe (producción). La ruta es relativa al directorio de ejecución.
+  # SECURITY: .env está en .gitignore; las variables de entorno reales tienen prioridad sobre este archivo.
+  config:
+    import: "optional:file:.env[.properties]"
+
   # SECURITY: credenciales solo por variables de entorno (.env.example)
   datasource:
     url: ${DB_URL}
@@ -46,6 +52,13 @@ attendance:
   institution-name: "Universidad de Antioquia"
   allowed-email-domains:
     - udea.edu.co
+  # Correos con rol de instructor aunque aún no tengan cursos, separados por comas. Sin esto, en una
+  # base vacía nadie podría importar el primer curso. Después basta con tener cursos a su nombre.
+  # SECURITY: quien esté aquí puede crear cursos e inscribir participantes.
+  instructor-emails: ${INSTRUCTOR_EMAILS:}
   qr:
     window-seconds: 20          # cada cuánto cambia el QR
     tolerance-windows: 1        # ventanas anteriores aceptadas (latencia al escanear)
+    # Si el participante escanea sin sesión iniciada, tiene este plazo para terminar el login.
+    # SECURITY: alargarlo amplía el tiempo en que sirve un QR fotografiado por alguien sin sesión.
+    login-grace-seconds: 120

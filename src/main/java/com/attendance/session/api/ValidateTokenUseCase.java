@@ -1,5 +1,6 @@
 package com.attendance.session.api;
 
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -36,4 +37,17 @@ public interface ValidateTokenUseCase {
      * @return vacío si el token está mal formado, su firma es inválida o su ventana venció
      */
     Optional<ValidatedSession> validate(String rawToken);
+
+    /**
+     * Igual que {@link #validate(String)}, pero juzga la ventana del token contra {@code scannedAt}
+     * en lugar de la hora actual. El estado {@code open} sí es el actual.
+     *
+     * <p>// SECURITY: {@code scannedAt} debe venir del servidor (por ejemplo, guardado en la sesión
+     * HTTP al escanear), nunca del cliente. Quien llama decide cuánto atraso acepta.
+     *
+     * @param rawToken  token tal como llegó
+     * @param scannedAt instante en que el servidor recibió el token
+     * @return vacío si el token está mal formado, su firma es inválida o su ventana no era vigente en {@code scannedAt}
+     */
+    Optional<ValidatedSession> validateAt(String rawToken, Instant scannedAt);
 }

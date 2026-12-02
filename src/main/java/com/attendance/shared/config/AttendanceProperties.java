@@ -30,7 +30,10 @@ import jakarta.validation.constraints.PositiveOrZero;
  * <ul>
  *   <li>{@code String institutionName()}</li>
  *   <li>{@code List<String> allowedEmailDomains()}</li>
- *   <li>{@code Qr qr()} con {@code int windowSeconds()} y {@code int toleranceWindows()}</li>
+ *   <li>{@code Qr qr()} con {@code int windowSeconds()}, {@code int toleranceWindows()} y
+ *       {@code int loginGraceSeconds()}</li>
+ *   <li>{@code List<String> instructorEmails()}: opcional. Correos que tienen rol de instructor aunque
+ *       aún no tengan cursos (así pueden importar el primero). Nunca es {@code null}.</li>
  * </ul>
  *
  * <h2>Pasos a implementar</h2>
@@ -55,7 +58,8 @@ import jakarta.validation.constraints.PositiveOrZero;
 public record AttendanceProperties(
         @NotBlank String institutionName,
         @NotEmpty List<@NotBlank String> allowedEmailDomains,
-        @Valid @NotNull Qr qr) {
+        @Valid @NotNull Qr qr,
+        List<String> instructorEmails) {
 
     public AttendanceProperties {
         // Si falta la lista se deja en null para que @NotEmpty dé un mensaje claro al arrancar.
@@ -64,8 +68,27 @@ public record AttendanceProperties(
                     .map(domain -> domain == null ? "" : domain.strip().toLowerCase(Locale.ROOT))
                     .toList();
         }
+        instructorEmails = normalizeOptional(instructorEmails);
     }
 
-    public record Qr(@Positive int windowSeconds, @PositiveOrZero int toleranceWindows) {
+    // Lista opcional: si falta o viene vacía desde una variable de entorno, queda vacía (sin blancos).
+    private static List<String> normalizeOptional(List<String> values) {
+        if (values == null) {
+            return List.of();
+        }
+        return values.stream()
+                .filter(value -> value != null && !value.isBlank())
+                .map(value -> value.strip().toLowerCase(Locale.ROOT))
+                .toList();
+    }
+
+    /**
+     * @param windowSeconds     cada cuántos segundos cambia el QR
+     * @param toleranceWindows  ventanas anteriores aceptadas (latencia al escanear)
+     * @param loginGraceSeconds plazo para iniciar sesión tras escanear sin sesión: el token se valida
+     *                          contra el instante del escaneo, no contra el del regreso del login
+     */
+    public record Qr(@Positive int windowSeconds, @PositiveOrZero int toleranceWindows,
+            @Positive int loginGraceSeconds) {
     }
 }

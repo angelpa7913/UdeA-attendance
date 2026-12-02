@@ -11,6 +11,7 @@ Nació para la Universidad de Antioquia, pero **nada del código depende de una 
 - JDK 21 (un JRE no basta: hace falta `javac`)
 - Maven 3.9+
 - PostgreSQL (producción) — en desarrollo se usa H2 en memoria
+- Docker con Compose (opcional): para levantar PostgreSQL local con `compose.yaml`
 
 Si tienes varias versiones de Java, apunta Maven al JDK 21:
 
@@ -27,6 +28,32 @@ mvn verify                    # compila, Checkstyle y pruebas
 mvn spring-boot:run -Dspring-boot.run.profiles=dev   # H2 + datos de prueba
 ```
 
+La aplicación lee `.env` sola (`spring.config.import` en `application.yml`), sin exportar variables en la terminal. Ten en cuenta:
+
+- Ejecuta los comandos **desde la raíz del proyecto**: la ruta del `.env` es relativa al directorio de ejecución y, si no lo encuentra, se ignora en silencio.
+- No pongas comillas en los valores: `OIDC_CLIENT_ID="abc"` se leería con las comillas incluidas.
+- Las variables de entorno reales tienen prioridad sobre el `.env`; en producción defínelas en el servidor y no uses el archivo.
+
+### Perfiles
+
+| Comando | Base de datos | Datos de prueba | Para qué |
+|---------|---------------|-----------------|----------|
+| `-Dspring-boot.run.profiles=dev` | H2 en memoria | Sí | Desarrollo diario, sin instalar nada |
+| `-Dspring-boot.run.profiles=dev,postgres` | PostgreSQL (`DB_URL`) | Sí | Comprobar que las migraciones son SQL portable |
+| sin perfil | PostgreSQL (`DB_URL`) | No | Producción |
+
+### PostgreSQL local con Docker
+
+`compose.yaml` levanta PostgreSQL con el mismo `DB_USER` y `DB_PASSWORD` del `.env`:
+
+```bash
+docker compose up -d                                       # inicia PostgreSQL (127.0.0.1:5432)
+mvn spring-boot:run -Dspring-boot.run.profiles=dev,postgres
+docker compose down                                        # detiene; con -v borra también los datos
+```
+
+A diferencia de H2, los datos persisten entre reinicios: Flyway no vuelve a aplicar V1–V4, y los datos de prueba (migración repetible) solo se recargan cuando Flyway detecta un cambio. Si cambias los correos del `.env` y no aparecen, empieza de cero con `docker compose down -v`.
+
 ## Configuración
 
 Todo lo específico de una institución está en `src/main/resources/application.yml`:
@@ -35,6 +62,7 @@ Todo lo específico de una institución está en `src/main/resources/application
 |-----------|----------|
 | `attendance.institution-name` | Nombre que se muestra en las vistas |
 | `attendance.allowed-email-domains` | Dominios de correo que pueden iniciar sesión |
+| `attendance.instructor-emails` | Instructores iniciales (`INSTRUCTOR_EMAILS`, separados por comas): pueden importar su primer curso. Después, tener cursos a su nombre basta |
 | `attendance.qr.window-seconds` | Cada cuántos segundos cambia el QR |
 | `attendance.qr.tolerance-windows` | Ventanas anteriores aceptadas (latencia al escanear) |
 

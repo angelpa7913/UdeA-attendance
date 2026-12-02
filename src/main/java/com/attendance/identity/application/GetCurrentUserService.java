@@ -9,7 +9,9 @@ import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.identity.api.InstructorDirectory;
 import com.attendance.identity.application.port.out.AuthenticatedUserProvider;
 import com.attendance.identity.application.port.out.AuthenticatedUserProvider.AuthenticatedUser;
+import com.attendance.identity.domain.InstructorAllowlist;
 import com.attendance.identity.domain.Role;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -30,7 +32,8 @@ import com.attendance.identity.domain.Role;
  *   <li>Declarar {@code implements GetCurrentUserUseCase} y anotar con {@code @Service}.</li>
  *   <li>Constructor con: {@code AuthenticatedUserProvider}, {@code InstructorDirectory}.</li>
  *   <li>Pedir el usuario autenticado; si está vacío, devolver {@code Optional.empty()} (retorno temprano).</li>
- *   <li>Rol = {@code INSTRUCTOR} si {@code instructorDirectory.isInstructor(email)}, si no {@code PARTICIPANT}.</li>
+ *   <li>Rol = {@code INSTRUCTOR} si el correo está en {@code attendance.instructor-emails}
+ *       ({@code InstructorAllowlist}) o si {@code instructorDirectory.isInstructor(email)}; si no {@code PARTICIPANT}.</li>
  *   <li>Construir y devolver el {@code CurrentUser}.</li>
  * </ol>
  *
@@ -46,11 +49,13 @@ public class GetCurrentUserService implements GetCurrentUserUseCase {
 
     private final AuthenticatedUserProvider authenticatedUserProvider;
     private final InstructorDirectory instructorDirectory;
+    private final InstructorAllowlist instructorAllowlist;
 
     public GetCurrentUserService(AuthenticatedUserProvider authenticatedUserProvider,
-            InstructorDirectory instructorDirectory) {
+            InstructorDirectory instructorDirectory, AttendanceProperties properties) {
         this.authenticatedUserProvider = authenticatedUserProvider;
         this.instructorDirectory = instructorDirectory;
+        this.instructorAllowlist = new InstructorAllowlist(properties.instructorEmails());
     }
 
     @Override
@@ -59,7 +64,13 @@ public class GetCurrentUserService implements GetCurrentUserUseCase {
     }
 
     private CurrentUser toCurrentUser(AuthenticatedUser user) {
-        final Role role = instructorDirectory.isInstructor(user.email()) ? Role.INSTRUCTOR : Role.PARTICIPANT;
+        final Role role = isInstructor(user.email()) ? Role.INSTRUCTOR : Role.PARTICIPANT;
         return new CurrentUser(user.id(), user.email(), user.displayName(), role.name());
+    }
+
+    // SECURITY: la lista da permiso para importar cursos (y quedar como su instructor). Se consulta
+    // primero porque es gratis; el directorio implica una consulta a la base.
+    private boolean isInstructor(String email) {
+        return instructorAllowlist.contains(email) || instructorDirectory.isInstructor(email);
     }
 }

@@ -13,6 +13,7 @@ import com.attendance.attendance.domain.AttendanceRecord;
 import com.attendance.enrollment.api.CheckEnrollmentUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -54,19 +55,29 @@ public class RegisterAttendanceService implements RegisterAttendanceUseCase {
     private final ValidateTokenUseCase validateToken;
     private final CheckEnrollmentUseCase checkEnrollment;
     private final AttendanceRepository attendanceRepository;
+    private final AttendanceProperties properties;
     private final Clock clock;
 
     public RegisterAttendanceService(ValidateTokenUseCase validateToken, CheckEnrollmentUseCase checkEnrollment,
-            AttendanceRepository attendanceRepository, Clock clock) {
+            AttendanceRepository attendanceRepository, AttendanceProperties properties, Clock clock) {
         this.validateToken = validateToken;
         this.checkEnrollment = checkEnrollment;
         this.attendanceRepository = attendanceRepository;
+        this.properties = properties;
         this.clock = clock;
     }
 
     @Override
     public RegistrationResult register(String rawToken, String participantEmail) {
-        final Optional<ValidatedSession> validated = validateToken.validate(rawToken);
+        return register(rawToken, participantEmail, clock.instant());
+    }
+
+    @Override
+    public RegistrationResult register(String rawToken, String participantEmail, Instant scannedAt) {
+        if (!isWithinLoginGrace(scannedAt)) {
+            return new RegistrationResult.InvalidToken();
+        }
+        final Optional<ValidatedSession> validated = validateToken.validateAt(rawToken, scannedAt);
         if (validated.isEmpty()) {
             return new RegistrationResult.InvalidToken();
         }
@@ -83,6 +94,14 @@ public class RegisterAttendanceService implements RegisterAttendanceUseCase {
             return new RegistrationResult.AlreadyRegistered();
         }
         return save(sessionId, participantId.get());
+    }
+
+    // SECURITY: acota cuánto puede "estirarse" la vigencia de un token escaneado sin sesión.
+    // Un instante futuro también se rechaza: solo puede venir de un error o de una manipulación.
+    private boolean isWithinLoginGrace(Instant scannedAt) {
+        final Instant now = clock.instant();
+        final Instant oldestAccepted = now.minusSeconds(properties.qr().loginGraceSeconds());
+        return !scannedAt.isAfter(now) && !scannedAt.isBefore(oldestAccepted);
     }
 
     private RegistrationResult save(long sessionId, long participantId) {

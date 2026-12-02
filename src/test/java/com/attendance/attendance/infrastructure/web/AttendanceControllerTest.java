@@ -1,0 +1,167 @@
+package com.attendance.attendance.infrastructure.web;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Optional;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.attendance.attendance.api.CountAttendeesUseCase;
+import com.attendance.attendance.api.RegisterAttendanceUseCase;
+import com.attendance.attendance.api.RegistrationResult;
+import com.attendance.identity.api.CurrentUser;
+import com.attendance.identity.api.GetCurrentUserUseCase;
+import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
+import com.attendance.identity.infrastructure.security.SecurityConfig;
+import com.attendance.session.api.GetCurrentTokenUseCase;
+import com.attendance.session.api.ValidateTokenUseCase;
+import com.attendance.session.api.ValidatedSession;
+import com.attendance.shared.config.AttendanceProperties;
+
+/**
+ * <h2>Propósito</h2>
+ * Verifica el escaneo sin sesión: {@code /attend} valida el QR antes del login (vence en segundos)
+ * y {@code /attend/confirm} completa el registro con el instante del escaneo al volver.
+ */
+@WebMvcTest(controllers = AttendanceController.class, properties = {
+    "attendance.institution-name=Institución de prueba",
+    "attendance.allowed-email-domains=example.com",
+    "attendance.qr.window-seconds=20",
+    "attendance.qr.tolerance-windows=1",
+    "attendance.qr.login-grace-seconds=120"
+})
+@EnableConfigurationProperties(AttendanceProperties.class)
+@Import({SecurityConfig.class, AttendanceControllerTest.FixedClock.class})
+class AttendanceControllerTest {
+
+    private static final String TOKEN = "1.50.firma";
+    private static final String EMAIL = "ana@example.com";
+    private static final Instant NOW = Instant.ofEpochSecond(1_000);
+    private static final String PENDING = PendingCheckIn.class.getName();
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private GetCurrentUserUseCase getCurrentUser;
+
+    @MockitoBean
+    private RegisterAttendanceUseCase registerAttendance;
+
+    @MockitoBean
+    private ValidateTokenUseCase validateToken;
+
+    @MockitoBean
+    private CountAttendeesUseCase countAttendees;
+
+    @MockitoBean
+    private GetCurrentTokenUseCase getCurrentToken;
+
+    @MockitoBean
+    private DomainRestrictedOidcUserService oidcUserService;
+
+    @MockitoBean
+    private ClientRegistrationRepository clientRegistrations;
+
+    @Test
+    void anonymousScanWithValidTokenKeepsPendingCheckInAndGoesToConfirm() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+        given(validateToken.validate(TOKEN)).willReturn(Optional.of(new ValidatedSession(1L, 9L, true)));
+
+        mvc.perform(get("/attend").param("t", TOKEN))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/attend/confirm"))
+                .andExpect(request().sessionAttribute(PENDING, new PendingCheckIn(TOKEN, NOW)));
+        verifyNoInteractions(registerAttendance);
+    }
+
+    @Test
+    void anonymousScanWithInvalidTokenShowsErrorWithoutLogin() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+        given(validateToken.validate(TOKEN)).willReturn(Optional.empty());
+
+        mvc.perform(get("/attend").param("t", TOKEN))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("QR inválido o vencido")));
+    }
+
+    @Test
+    void confirmRequiresLogin() throws Exception {
+        // Con el repositorio de clientes simulado Spring redirige a /login; en la app real, con un
+        // solo proveedor, va directo a /oauth2/authorization/oidc. Lo que importa: no registra.
+        mvc.perform(get("/attend/confirm"))
+                .andExpect(status().is3xxRedirection());
+        verifyNoInteractions(registerAttendance);
+    }
+
+    @Test
+    void confirmRegistersWithScanInstantAndConsumesPendingCheckIn() throws Exception {
+        final Instant scannedAt = NOW.minusSeconds(60);
+        final MockHttpSession httpSession = new MockHttpSession();
+        httpSession.setAttribute(PENDING, new PendingCheckIn(TOKEN, scannedAt));
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+        given(registerAttendance.register(TOKEN, EMAIL, scannedAt))
+                .willReturn(new RegistrationResult.Registered(1L, NOW));
+
+        mvc.perform(get("/attend/confirm").session(httpSession).with(oidcLogin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Asistencia registrada")))
+                .andExpect(request().sessionAttributeDoesNotExist(PENDING));
+    }
+
+    @Test
+    void confirmWithoutPendingCheckInGoesHome() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+
+        mvc.perform(get("/attend/confirm").with(oidcLogin()))
+                .andExpect(redirectedUrl("/"));
+        verifyNoInteractions(registerAttendance);
+    }
+
+    @Test
+    void loggedInScanRegistersImmediately() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+        given(registerAttendance.register(TOKEN, EMAIL)).willReturn(new RegistrationResult.AlreadyRegistered());
+
+        mvc.perform(get("/attend").param("t", TOKEN).with(oidcLogin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ya habías registrado")));
+        verify(validateToken, never()).validate(TOKEN);
+    }
+
+    private static CurrentUser participant() {
+        return new CurrentUser("subject-1", EMAIL, "Ana Prueba", "PARTICIPANT");
+    }
+
+    @TestConfiguration
+    static class FixedClock {
+
+        @Bean
+        Clock clock() {
+            return Clock.fixed(NOW, ZoneOffset.UTC);
+        }
+    }
+}

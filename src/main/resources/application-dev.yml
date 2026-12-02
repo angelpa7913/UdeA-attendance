@@ -3,9 +3,21 @@
 # esa es la prueba de que el SQL es estándar.
 # Datos de prueba: db/dev/R__dev_seed.sql (solo se carga en este perfil).
 
+# Para probar desde el celular con un túnel HTTPS (cloudflared, ngrok): toma el host y el esquema
+# de las cabeceras X-Forwarded-*, así el QR y el redirect de OIDC usan la URL pública y no localhost.
+# SECURITY: solo es seguro detrás de un proxy que controle esas cabeceras. En producción se decide
+# según el despliegue (proxy inverso propio), no se activa a ciegas.
+server:
+  forward-headers-strategy: framework
+
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/dev
+    # Correos reales para probar el login (vienen del .env). Los valores por defecto no pueden
+    # iniciar sesión, pero dejan arrancar la app sin configurar nada.
+    placeholders:
+      dev_instructor_email: ${DEV_INSTRUCTOR_EMAIL:instructor@example.com}
+      dev_participant_email: ${DEV_PARTICIPANT_EMAIL:participante@example.com}
   datasource:
     url: jdbc:h2:mem:attendance;DB_CLOSE_DELAY=-1
     username: sa

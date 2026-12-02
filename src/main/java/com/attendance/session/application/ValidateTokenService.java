@@ -1,6 +1,7 @@
 package com.attendance.session.application;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -63,19 +64,24 @@ public class ValidateTokenService implements ValidateTokenUseCase {
 
     @Override
     public Optional<ValidatedSession> validate(String rawToken) {
-        return QrToken.parse(rawToken).flatMap(this::validate);
+        return validateAt(rawToken, clock.instant());
     }
 
-    private Optional<ValidatedSession> validate(QrToken token) {
+    @Override
+    public Optional<ValidatedSession> validateAt(String rawToken, Instant scannedAt) {
+        return QrToken.parse(rawToken).flatMap(token -> validate(token, scannedAt));
+    }
+
+    private Optional<ValidatedSession> validate(QrToken token, Instant scannedAt) {
         return sessionRepository.findById(token.sessionId())
                 // SECURITY: la firma va antes que la ventana y el estado, para no revelar nada sin firma válida.
                 .filter(session -> tokenSigner.verify(token.signedData(), token.signature(), session.secret()))
-                .filter(session -> isWithinTolerance(token))
+                .filter(session -> isWithinTolerance(token, scannedAt))
                 .map(session -> toValidated(token, session));
     }
 
-    private boolean isWithinTolerance(QrToken token) {
-        final TimeWindow current = TimeWindow.of(clock.instant(), properties.qr().windowSeconds());
+    private boolean isWithinTolerance(QrToken token, Instant scannedAt) {
+        final TimeWindow current = TimeWindow.of(scannedAt, properties.qr().windowSeconds());
         return new TimeWindow(token.window()).isWithinTolerance(current, properties.qr().toleranceWindows());
     }
 

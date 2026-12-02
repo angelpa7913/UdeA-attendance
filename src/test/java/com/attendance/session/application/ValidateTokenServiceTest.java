@@ -62,7 +62,7 @@ class ValidateTokenServiceTest {
     void setUp() {
         stored = session(Optional.empty());
         final AttendanceProperties properties = new AttendanceProperties("Institución", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1));
+                new AttendanceProperties.Qr(20, 1, 120), List.of());
         service = new ValidateTokenService(new SingleSessionRepository(), signer, properties,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -110,6 +110,16 @@ class ValidateTokenServiceTest {
 
         assertThat(service.validate(tokenFor(CURRENT_WINDOW)))
                 .contains(new ValidatedSession(SESSION_ID, COURSE_ID, false));
+    }
+
+    @Test
+    void validateAtJudgesWindowAgainstScanInstant() {
+        // Ventana 45 vencida respecto a NOW (50), pero vigente en el instante del escaneo.
+        final long oldWindow = CURRENT_WINDOW - 5;
+        final Instant scannedAt = Instant.ofEpochSecond(oldWindow * 20);
+
+        assertThat(service.validate(tokenFor(oldWindow))).isEmpty();
+        assertThat(service.validateAt(tokenFor(oldWindow), scannedAt)).isPresent();
     }
 
     private String tokenFor(long window) {

@@ -1,0 +1,13 @@
+# Propósito: combinar con dev para probar todo igual que en dev, pero sobre PostgreSQL en vez de H2:
+#   docker compose up -d
+#   mvn spring-boot:run -Dspring-boot.run.profiles=dev,postgres
+# El orden importa: el último perfil gana, así que este reemplaza la base de datos de dev.
+# Sirve para comprobar que las migraciones y los datos de prueba son SQL portable de verdad.
+# Sin ningún perfil, la app ya usa PostgreSQL (DB_URL) y no carga datos de prueba: así es producción.
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+# La consola H2 de dev queda activa pero no se usa: H2ConsoleSecurityConfig (perfil dev) la necesita.

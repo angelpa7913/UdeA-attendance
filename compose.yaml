@@ -1,0 +1,27 @@
+# Propósito: PostgreSQL local para correr la app como en producción (sin el perfil dev / H2).
+# Uso:  docker compose up -d      (detener: docker compose down; borrar datos: docker compose down -v)
+#
+# Docker Compose lee el .env de esta carpeta, así que usuario y contraseña son los mismos DB_USER y
+# DB_PASSWORD que usa la app. El nombre de la base debe coincidir con el final de DB_URL
+# (jdbc:postgresql://localhost:5432/attendance).
+# SECURITY: solo para desarrollo. El puerto queda publicado únicamente en 127.0.0.1.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: attendance
+      POSTGRES_USER: ${DB_USER:?Define DB_USER en .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
