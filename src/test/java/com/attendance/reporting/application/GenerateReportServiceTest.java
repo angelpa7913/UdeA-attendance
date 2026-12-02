@@ -82,7 +82,8 @@ class GenerateReportServiceTest {
 
     private static GenerateReportService service(List<ReportExporter> exporters) {
         final AttendanceProperties properties = new AttendanceProperties("Institución de prueba", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1, 120), List.of());
+                new AttendanceProperties.Qr(20, 1, 120), List.of(),
+                new AttendanceProperties.Session(240));
         return new GenerateReportService(exporters, DATA_SOURCE, properties, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

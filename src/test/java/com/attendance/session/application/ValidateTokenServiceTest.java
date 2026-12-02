@@ -3,6 +3,7 @@ package com.attendance.session.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -53,6 +54,7 @@ class ValidateTokenServiceTest {
     private static final String SECRET = "secreto-de-prueba";
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final long CURRENT_WINDOW = 50L;
+    private static final int MAX_DURATION_MINUTES = 240;
 
     private final TokenSigner signer = new HmacTokenSigner();
     private ClassSession stored;
@@ -62,7 +64,8 @@ class ValidateTokenServiceTest {
     void setUp() {
         stored = session(Optional.empty());
         final AttendanceProperties properties = new AttendanceProperties("Institución", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1, 120), List.of());
+                new AttendanceProperties.Qr(20, 1, 120), List.of(),
+                new AttendanceProperties.Session(MAX_DURATION_MINUTES));
         service = new ValidateTokenService(new SingleSessionRepository(), signer, properties,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -120,6 +123,18 @@ class ValidateTokenServiceTest {
 
         assertThat(service.validate(tokenFor(oldWindow))).isEmpty();
         assertThat(service.validateAt(tokenFor(oldWindow), scannedAt)).isPresent();
+    }
+
+    @Test
+    void reportsSessionPastMaxDurationAsClosedEvenIfNobodyClosedIt() {
+        // Abierta hace más de la duración máxima y nunca cerrada: el token sigue siendo auténtico,
+        // pero la sesión ya no acepta registros.
+        final Instant openedLongAgo = NOW.minus(Duration.ofMinutes(MAX_DURATION_MINUTES)).minusSeconds(1);
+        stored = ClassSession.restore(SESSION_ID, COURSE_ID, "instructor@x.com", SECRET, openedLongAgo,
+                Optional.empty());
+
+        assertThat(service.validate(tokenFor(CURRENT_WINDOW)))
+                .contains(new ValidatedSession(SESSION_ID, COURSE_ID, false));
     }
 
     private String tokenFor(long window) {

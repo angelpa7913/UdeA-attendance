@@ -62,7 +62,8 @@ public class GetCurrentTokenService implements GetCurrentTokenUseCase {
     @Override
     public Optional<CurrentToken> currentToken(long sessionId, String instructorEmail) {
         return sessionRepository.findById(sessionId)
-                .filter(ClassSession::isOpen)
+                // Una sesión vencida por duración máxima ya no genera QR (la proyección deja de mostrarlo).
+                .filter(session -> session.isOpenAt(clock.instant(), properties.session().maxDuration()))
                 .filter(session -> session.isOwnedBy(instructorEmail))
                 .map(session -> tokenFor(sessionId, session));
     }

@@ -62,7 +62,8 @@ class RegisterAttendanceServiceTest {
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final int LOGIN_GRACE_SECONDS = 120;
     private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS), List.of());
+            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS), List.of(),
+            new AttendanceProperties.Session(240));
 
     private final ValidateTokenUseCase validateToken = mock(ValidateTokenUseCase.class);
     private final CheckEnrollmentUseCase checkEnrollment = mock(CheckEnrollmentUseCase.class);

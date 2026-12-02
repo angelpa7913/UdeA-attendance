@@ -1,5 +1,6 @@
 package com.attendance.shared.config;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,6 +35,8 @@ import jakarta.validation.constraints.PositiveOrZero;
  *       {@code int loginGraceSeconds()}</li>
  *   <li>{@code List<String> instructorEmails()}: opcional. Correos que tienen rol de instructor aunque
  *       aún no tengan cursos (así pueden importar el primero). Nunca es {@code null}.</li>
+ *   <li>{@code Session session()} con {@code int maxDurationMinutes()}: duración máxima de una sesión
+ *       de asistencia abierta.</li>
  * </ul>
  *
  * <h2>Pasos a implementar</h2>
@@ -59,7 +62,8 @@ public record AttendanceProperties(
         @NotBlank String institutionName,
         @NotEmpty List<@NotBlank String> allowedEmailDomains,
         @Valid @NotNull Qr qr,
-        List<String> instructorEmails) {
+        List<String> instructorEmails,
+        @Valid @NotNull Session session) {
 
     public AttendanceProperties {
         // Si falta la lista se deja en null para que @NotEmpty dé un mensaje claro al arrancar.
@@ -90,5 +94,16 @@ public record AttendanceProperties(
      */
     public record Qr(@Positive int windowSeconds, @PositiveOrZero int toleranceWindows,
             @Positive int loginGraceSeconds) {
+    }
+
+    /**
+     * @param maxDurationMinutes una sesión de asistencia se considera cerrada pasado este tiempo desde
+     *                           que se abrió, aunque el instructor olvide cerrarla
+     */
+    public record Session(@Positive int maxDurationMinutes) {
+
+        public Duration maxDuration() {
+            return Duration.ofMinutes(maxDurationMinutes);
+        }
     }
 }

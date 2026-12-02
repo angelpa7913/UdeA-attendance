@@ -1,6 +1,7 @@
 package com.attendance.session.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -11,6 +12,7 @@ import com.attendance.session.api.StartSessionUseCase;
 import com.attendance.session.application.port.out.SecretGenerator;
 import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.domain.ClassSession;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -46,13 +48,16 @@ public class StartSessionService implements StartSessionUseCase {
     private final ListInstructorCoursesUseCase listInstructorCourses;
     private final SessionRepository sessionRepository;
     private final SecretGenerator secretGenerator;
+    private final AttendanceProperties properties;
     private final Clock clock;
 
     public StartSessionService(ListInstructorCoursesUseCase listInstructorCourses,
-            SessionRepository sessionRepository, SecretGenerator secretGenerator, Clock clock) {
+            SessionRepository sessionRepository, SecretGenerator secretGenerator,
+            AttendanceProperties properties, Clock clock) {
         this.listInstructorCourses = listInstructorCourses;
         this.sessionRepository = sessionRepository;
         this.secretGenerator = secretGenerator;
+        this.properties = properties;
         this.clock = clock;
     }
 
@@ -62,12 +67,23 @@ public class StartSessionService implements StartSessionUseCase {
         if (listInstructorCourses.coursesOf(instructorEmail).stream().noneMatch(c -> c.id() == courseId)) {
             return new StartSessionResult.NotCourseOwner();
         }
-        final Optional<ClassSession> open = sessionRepository.findOpenByCourse(courseId);
+        final Optional<ClassSession> open = sessionRepository.findOpenByCourse(courseId).flatMap(this::closeIfExpired);
         if (open.isPresent()) {
             return new StartSessionResult.AlreadyOpen(open.get().id().orElseThrow());
         }
         final ClassSession session = sessionRepository.save(
                 ClassSession.open(courseId, instructorEmail, secretGenerator.newSecret(), clock.instant()));
         return new StartSessionResult.Started(session.id().orElseThrow());
+    }
+
+    // Una sesión olvidada que ya venció se guarda como cerrada (en el instante en que venció) para
+    // que no se reabra; vacío = hay que abrir una nueva.
+    private Optional<ClassSession> closeIfExpired(ClassSession session) {
+        final Duration maxDuration = properties.session().maxDuration();
+        if (session.isOpenAt(clock.instant(), maxDuration)) {
+            return Optional.of(session);
+        }
+        sessionRepository.save(session.close(clock.instant(), maxDuration));
+        return Optional.empty();
     }
 }

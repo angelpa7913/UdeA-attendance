@@ -62,3 +62,8 @@ attendance:
     # Si el participante escanea sin sesión iniciada, tiene este plazo para terminar el login.
     # SECURITY: alargarlo amplía el tiempo en que sirve un QR fotografiado por alguien sin sesión.
     login-grace-seconds: 120
+  session:
+    # Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor
+    # olvide cerrarla. No hay tareas programadas: se calcula con el reloj cada vez que se consulta.
+    # SECURITY: evita que un QR fotografiado siga sirviendo días después.
+    max-duration-minutes: 240

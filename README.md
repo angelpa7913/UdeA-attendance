@@ -65,6 +65,8 @@ Todo lo específico de una institución está en `src/main/resources/application
 | `attendance.instructor-emails` | Instructores iniciales (`INSTRUCTOR_EMAILS`, separados por comas): pueden importar su primer curso. Después, tener cursos a su nombre basta |
 | `attendance.qr.window-seconds` | Cada cuántos segundos cambia el QR |
 | `attendance.qr.tolerance-windows` | Ventanas anteriores aceptadas (latencia al escanear) |
+| `attendance.qr.login-grace-seconds` | Plazo para terminar el login si el participante escaneó sin sesión iniciada |
+| `attendance.session.max-duration-minutes` | Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor olvide cerrarla |
 
 Variables de entorno (ver `.env.example`): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ISSUER_URI`.
 

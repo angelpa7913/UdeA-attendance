@@ -84,6 +84,7 @@ class GetCurrentUserServiceTest {
 
     private static AttendanceProperties properties(List<String> instructorEmails) {
         return new AttendanceProperties("Institución", List.of("example.com"),
-                new AttendanceProperties.Qr(20, 1, 120), instructorEmails);
+                new AttendanceProperties.Qr(20, 1, 120), instructorEmails,
+                new AttendanceProperties.Session(240));
     }
 }

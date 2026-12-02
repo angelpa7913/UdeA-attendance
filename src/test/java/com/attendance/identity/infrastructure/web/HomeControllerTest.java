@@ -44,7 +44,8 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.allowed-email-domains=example.com",
     "attendance.qr.window-seconds=20",
     "attendance.qr.tolerance-windows=1",
-    "attendance.qr.login-grace-seconds=120"
+    "attendance.qr.login-grace-seconds=120",
+    "attendance.session.max-duration-minutes=240"
 })
 // El @ConfigurationPropertiesScan de la aplicación no aplica en pruebas slice: se registra aquí.
 @EnableConfigurationProperties(AttendanceProperties.class)

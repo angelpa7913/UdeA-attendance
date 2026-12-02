@@ -1,5 +1,6 @@
 package com.attendance.session.domain;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
@@ -63,8 +64,30 @@ public final class ClassSession {
         return isOpen() ? new ClassSession(id, courseId, instructorEmail, secret, openedAt, now) : this;
     }
 
+    /**
+     * Cierra respetando la duración máxima: si la sesión ya había vencido, queda cerrada en el instante
+     * en que venció y no en {@code now}, para que el reporte refleje cuándo dejó de aceptar registros.
+     */
+    public ClassSession close(Instant now, Duration maxDuration) {
+        final Instant expiresAt = expiresAt(maxDuration);
+        return close(now.isAfter(expiresAt) ? expiresAt : now);
+    }
+
+    /** Estado guardado: nadie la ha cerrado. No tiene en cuenta el vencimiento; para eso, {@link #isOpenAt}. */
     public boolean isOpen() {
         return closedAt == null;
+    }
+
+    /**
+     * ¿Acepta registros en {@code now}? No está cerrada y no ha pasado {@code maxDuration} desde que se
+     * abrió. Así una sesión olvidada se cierra sola, sin hilos ni tareas programadas.
+     */
+    public boolean isOpenAt(Instant now, Duration maxDuration) {
+        return isOpen() && now.isBefore(expiresAt(maxDuration));
+    }
+
+    public Instant expiresAt(Duration maxDuration) {
+        return openedAt.plus(maxDuration);
     }
 
     public boolean isOwnedBy(String email) {

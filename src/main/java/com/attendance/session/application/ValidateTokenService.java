@@ -85,7 +85,9 @@ public class ValidateTokenService implements ValidateTokenUseCase {
         return new TimeWindow(token.window()).isWithinTolerance(current, properties.qr().toleranceWindows());
     }
 
-    private static ValidatedSession toValidated(QrToken token, ClassSession session) {
-        return new ValidatedSession(token.sessionId(), session.courseId(), session.isOpen());
+    // "open" es el estado de ahora (no del escaneo) e incluye el vencimiento por duración máxima.
+    private ValidatedSession toValidated(QrToken token, ClassSession session) {
+        final boolean open = session.isOpenAt(clock.instant(), properties.session().maxDuration());
+        return new ValidatedSession(token.sessionId(), session.courseId(), open);
     }
 }
