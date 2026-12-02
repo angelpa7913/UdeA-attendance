@@ -45,9 +45,10 @@ import com.attendance.shared.config.AttendanceProperties;
 @Component
 public class DomainRestrictedOidcUserService implements OAuth2UserService<OidcUserRequest, OidcUser> {
 
-    private static final String INVALID_EMAIL = "invalid_email";
-    private static final String EMAIL_NOT_VERIFIED = "email_not_verified";
-    private static final String EMAIL_DOMAIN_NOT_ALLOWED = "email_domain_not_allowed";
+    // Visibles en el paquete: LoginFailureHandler traduce estos códigos a mensajes para el usuario.
+    static final String INVALID_EMAIL = "invalid_email";
+    static final String EMAIL_NOT_VERIFIED = "email_not_verified";
+    static final String EMAIL_DOMAIN_NOT_ALLOWED = "email_domain_not_allowed";
 
     private final OidcUserService delegate = new OidcUserService();
     private final EmailDomainPolicy emailDomainPolicy;

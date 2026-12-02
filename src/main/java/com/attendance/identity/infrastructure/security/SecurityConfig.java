@@ -4,6 +4,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -34,6 +38,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code DomainRestrictedOidcUserService}</li>
+ *   <li>{@code LoginFailureHandler}: login fallido → portada con un mensaje claro</li>
  * </ul>
  */
 @Configuration(proxyBeanMethods = false)
@@ -45,22 +50,40 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {"/", "/attend", "/css/**", "/js/**", "/error"};
     private static final String LOGOUT_SUCCESS_URL = "/";
     private static final String SESSION_COOKIE = "JSESSIONID";
+    private static final String PROMPT_PARAMETER = "prompt";
+    private static final String SELECT_ACCOUNT = "select_account";
 
     // El oauth2Login por defecto vuelve a la URL original, así /attend?t=... continúa tras el login.
     // SECURITY: CSRF queda activo (es el valor por defecto) para todos los formularios POST.
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, DomainRestrictedOidcUserService userService)
+    SecurityFilterChain filterChain(HttpSecurity http, DomainRestrictedOidcUserService userService,
+            LoginFailureHandler failureHandler, ClientRegistrationRepository clientRegistrations)
             throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .anyRequest().authenticated())
-                .oauth2Login(login -> login.userInfoEndpoint(info -> info.oidcUserService(userService)))
+                .oauth2Login(login -> login
+                        .userInfoEndpoint(info -> info.oidcUserService(userService))
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .authorizationRequestResolver(accountChooser(clientRegistrations)))
+                        .failureHandler(failureHandler))
                 // SECURITY: cerrar sesión invalida la sesión HTTP y borra su cookie.
                 .logout(logout -> logout
                         .logoutSuccessUrl(LOGOUT_SUCCESS_URL)
                         .invalidateHttpSession(true)
                         .deleteCookies(SESSION_COOKIE))
                 .build();
+    }
+
+    // Pide al proveedor que muestre el selector de cuentas (prompt=select_account, estándar de OIDC).
+    // Sin esto, quien entró con una cuenta rechazada (p. ej. su Gmail personal) vuelve a entrar con
+    // la misma automáticamente y no puede elegir la institucional.
+    private static OAuth2AuthorizationRequestResolver accountChooser(ClientRegistrationRepository registrations) {
+        final DefaultOAuth2AuthorizationRequestResolver resolver = new DefaultOAuth2AuthorizationRequestResolver(
+                registrations, OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI);
+        resolver.setAuthorizationRequestCustomizer(request -> request
+                .additionalParameters(parameters -> parameters.put(PROMPT_PARAMETER, SELECT_ACCOUNT)));
+        return resolver;
     }
 }

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+Propósito: página de error genérica para cualquier código sin plantilla propia (500, 400...).
+  Modelo (lo pone BasicErrorController): status, error. No se muestra message, trace ni exception:
+  server.error.include-* está en never por defecto y aquí tampoco se imprimen.
+  SECURITY: nunca mostrar detalles técnicos (rutas, consultas, trazas) al usuario.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${institutionName} + ' · Error'">Error</title>
+</head>
+<body>
+    <main>
+        <h1>Algo salió mal</h1>
+        <p th:if="${status != null and status >= 500}">
+            Ocurrió un problema en el servidor. Inténtalo de nuevo en unos minutos.
+        </p>
+        <p th:unless="${status != null and status >= 500}">
+            No pudimos procesar la solicitud. Revisa el enlace e inténtalo de nuevo.
+        </p>
+        <p th:if="${status != null}">Código: <span th:text="${status}">500</span></p>
+        <p><a th:href="@{/}">Volver al inicio</a></p>
+    </main>
+</body>
+</html>

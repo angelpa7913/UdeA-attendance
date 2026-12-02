@@ -23,6 +23,27 @@ Propósito: página pública de inicio.
 <body>
     <main>
         <h1 th:text="${institutionName}">Institución</h1>
+
+        <!-- Login fallido (LoginFailureHandler). El código nunca se imprime: solo elige el mensaje. -->
+        <section id="login-error" role="alert" th:if="${loginError != null}" th:switch="${loginError}">
+            <div th:case="'email_domain_not_allowed'">
+                <p>No pudiste entrar porque tu correo no pertenece a la institución.</p>
+                <p>
+                    Usa tu cuenta de
+                    <th:block th:each="domain, iteration : ${allowedDomains}">
+                        <strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span>
+                    </th:block>.
+                    Al volver a iniciar sesión podrás elegir otra cuenta.
+                </p>
+            </div>
+            <p th:case="'email_not_verified'">
+                Tu proveedor de correo indica que esta cuenta no está verificada. Verifícala o usa otra cuenta.
+            </p>
+            <p th:case="'invalid_email'">Tu cuenta no tiene un correo válido asociado. Usa otra cuenta.</p>
+            <p th:case="'access_denied'">Cancelaste el inicio de sesión. Puedes intentarlo de nuevo.</p>
+            <p th:case="*">No se pudo iniciar sesión. Inténtalo de nuevo en unos minutos.</p>
+        </section>
+
         <section th:if="${currentUser == null}">
             <p>Inicia sesión con tu cuenta institucional para registrar tu asistencia.</p>
             <a th:href="@{/oauth2/authorization/oidc}">Iniciar sesión</a>

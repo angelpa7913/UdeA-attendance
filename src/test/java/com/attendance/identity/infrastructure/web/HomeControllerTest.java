@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Optional;
@@ -15,13 +16,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
+import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.shared.config.AttendanceProperties;
 
@@ -45,7 +49,7 @@ import com.attendance.shared.config.AttendanceProperties;
 // El @ConfigurationPropertiesScan de la aplicación no aplica en pruebas slice: se registra aquí.
 @EnableConfigurationProperties(AttendanceProperties.class)
 // Las pruebas slice no cargan clases @Configuration: se importa la seguridad real de la app.
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, LoginFailureHandler.class})
 class HomeControllerTest {
 
     private static final String INSTITUTION = "Institución de prueba";
@@ -99,6 +103,51 @@ class HomeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(SCAN_HINT)))
                 .andExpect(content().string(not(containsString(COURSES_LINK))));
+    }
+
+    // --- Login fallido (LoginFailureHandler redirige a /?loginError=...) ---
+
+    @Test
+    void rejectedDomainExplainsWhyAndListsAllowedDomains() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+
+        mvc.perform(get("/").param("loginError", "email_domain_not_allowed"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("no pertenece a la institución")))
+                .andExpect(content().string(containsString("@example.com")))
+                .andExpect(content().string(containsString(LOGIN_LINK)));
+    }
+
+    @Test
+    void unknownLoginErrorShowsGenericMessageWithoutEchoingIt() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+        final String injected = "<script>alert(1)</script>";
+
+        mvc.perform(get("/").param("loginError", injected))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("No se pudo iniciar sesión")))
+                .andExpect(content().string(not(containsString(injected))))
+                .andExpect(content().string(not(containsString("alert(1)"))));
+    }
+
+    @Test
+    void loginAsksProviderToShowAccountChooser() throws Exception {
+        given(clientRegistrations.findByRegistrationId("oidc")).willReturn(registration());
+
+        mvc.perform(get("/oauth2/authorization/oidc"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", containsString("prompt=select_account")));
+    }
+
+    private static ClientRegistration registration() {
+        return ClientRegistration.withRegistrationId("oidc")
+                .clientId("client-id")
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}")
+                .scope("openid", "email")
+                .authorizationUri("https://idp.example.com/authorize")
+                .tokenUri("https://idp.example.com/token")
+                .build();
     }
 
     private static CurrentUser user(String role) {

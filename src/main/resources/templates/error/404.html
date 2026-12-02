@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<!--
+Propósito: página no encontrada (404). También la usan los casos de uso cuando una sesión no existe,
+  ya se cerró o no pertenece al instructor: así no se revela cuál de las tres pasó.
+  Spring Boot la elige sola para el código 404 (BasicErrorController + templates/error/404.html).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${institutionName} + ' · No encontrado'">No encontrado</title>
+</head>
+<body>
+    <main>
+        <h1>No encontramos lo que buscas</h1>
+        <p>La página no existe, o la sesión de asistencia ya fue cerrada.</p>
+        <p><a th:href="@{/}">Volver al inicio</a></p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!--
+Propósito: acceso denegado (403). Por ejemplo, un participante que entra a /instructor/courses o un
+  instructor que intenta abrir una sesión de un curso que no es suyo.
+  Spring Boot la elige sola para el código 403 (BasicErrorController + templates/error/403.html).
+  SECURITY: no muestra el detalle técnico del error, solo una explicación y la salida.
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${institutionName} + ' · Acceso denegado'">Acceso denegado</title>
+</head>
+<body>
+    <main>
+        <h1>No tienes permiso para ver esta página</h1>
+        <p>Esta sección es solo para el instructor del curso.</p>
+        <p>Si crees que deberías tener acceso, verifica que entraste con la cuenta correcta.</p>
+        <p><a th:href="@{/}">Volver al inicio</a></p>
+    </main>
+</body>
+</html>

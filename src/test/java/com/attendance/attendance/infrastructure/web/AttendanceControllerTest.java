@@ -35,6 +35,7 @@ import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
+import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.session.api.GetCurrentTokenUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
@@ -54,7 +55,7 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.login-grace-seconds=120"
 })
 @EnableConfigurationProperties(AttendanceProperties.class)
-@Import({SecurityConfig.class, AttendanceControllerTest.FixedClock.class})
+@Import({SecurityConfig.class, LoginFailureHandler.class, AttendanceControllerTest.FixedClock.class})
 class AttendanceControllerTest {
 
     private static final String TOKEN = "1.50.firma";
