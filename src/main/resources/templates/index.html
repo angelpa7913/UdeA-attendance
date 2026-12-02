@@ -19,6 +19,7 @@ Propósito: página pública de inicio.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${institutionName} + ' · Asistencia'">Asistencia</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
     <main>
@@ -29,10 +30,9 @@ Propósito: página pública de inicio.
             <div th:case="'email_domain_not_allowed'">
                 <p>No pudiste entrar porque tu correo no pertenece a la institución.</p>
                 <p>
+                    <!-- En una sola línea a propósito: los saltos dentro del bucle dejaban un espacio antes del punto. -->
                     Usa tu cuenta de
-                    <th:block th:each="domain, iteration : ${allowedDomains}">
-                        <strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span>
-                    </th:block>.
+                    <th:block th:each="domain, iteration : ${allowedDomains}"><strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span></th:block>.
                     Al volver a iniciar sesión podrás elegir otra cuenta.
                 </p>
             </div>
@@ -46,7 +46,7 @@ Propósito: página pública de inicio.
 
         <section th:if="${currentUser == null}">
             <p>Inicia sesión con tu cuenta institucional para registrar tu asistencia.</p>
-            <a th:href="@{/oauth2/authorization/oidc}">Iniciar sesión</a>
+            <a class="button" th:href="@{/oauth2/authorization/oidc}">Iniciar sesión</a>
         </section>
 
         <section th:unless="${currentUser == null}">

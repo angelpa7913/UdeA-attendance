@@ -17,19 +17,25 @@ Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y c
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${institutionName} + ' · Proyección'">Proyección</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
+<body class="page-projection">
     <main id="projection"
           th:data-qr-url="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}"
           th:data-token-info-url="@{/instructor/sessions/{id}/token-info(id=${sessionId})}"
           th:data-count-url="@{/instructor/sessions/{id}/count(id=${sessionId})}"
           th:data-window-seconds="${windowSeconds}">
-        <h1>Sesión <span th:text="${sessionId}">1</span></h1>
+        <h1>
+            <span th:text="${institutionName}">Institución</span> · Sesión <span th:text="${sessionId}">1</span>
+        </h1>
         <img id="qr" th:src="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}" alt="Código QR de asistencia">
-        <p>El código cambia en <strong id="countdown" th:text="${windowSeconds}">0</strong> s</p>
-        <p>Asistentes: <strong id="count">0</strong></p>
+        <div class="stats">
+            <p>El código cambia en <strong id="countdown" th:text="${windowSeconds}">0</strong> segundos</p>
+            <!-- aria-live: un lector de pantalla anuncia cuando llega un asistente nuevo. -->
+            <p>Asistentes <strong id="count" aria-live="polite">0</strong></p>
+        </div>
         <form th:action="@{/instructor/sessions/{id}/close(id=${sessionId})}" method="post">
-            <button type="submit">Cerrar sesión</button>
+            <button type="submit">Cerrar sesión de asistencia</button>
         </form>
     </main>
     <script th:src="@{/js/qr-rotator.js}" defer></script>
