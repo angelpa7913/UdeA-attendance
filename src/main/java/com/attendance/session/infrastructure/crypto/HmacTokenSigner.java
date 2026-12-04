@@ -12,6 +12,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.stereotype.Component;
 
 import com.attendance.session.application.port.out.TokenSigner;
+import com.attendance.session.infrastructure.config.TokenKeyProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -22,8 +23,9 @@ import com.attendance.session.application.port.out.TokenSigner;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>{@code sign(data, secret)} → Base64 URL-safe sin relleno. {@code secret} viene en Base64
- *       (contrato de {@code SecretGenerator}): la clave HMAC son los bytes decodificados.</li>
+ *   <li>{@code sign(data, secret)} → Base64 URL-safe sin relleno de
+ *       {@code HMAC(HMAC(tokenKey, contexto + secret), data)}. {@code tokenKey} es la clave maestra
+ *       ({@code TokenKeyProperties}); {@code secret}, el aleatorio de la sesión guardado en la base.</li>
  *   <li>{@code verify(data, signature, secret)} → boolean.</li>
  * </ul>
  *
@@ -37,16 +39,22 @@ import com.attendance.session.application.port.out.TokenSigner;
 public class HmacTokenSigner implements TokenSigner {
 
     private static final String ALGORITHM = "HmacSHA256";
+    // Separa este uso de la clave maestra de cualquier otro que pudiera tener en el futuro.
+    private static final String KEY_CONTEXT = "attendance-qr-session-key:";
 
+    private final SecretKeySpec masterKey;
+
+    public HmacTokenSigner(TokenKeyProperties properties) {
+        this.masterKey = new SecretKeySpec(properties.tokenKey().getBytes(StandardCharsets.UTF_8), ALGORITHM);
+    }
+
+    // SECURITY: la clave de la sesión se deriva de la clave maestra (variable de entorno) y del secreto
+    // guardado en la base; con solo una de las dos no se puede firmar.
     @Override
     public String sign(String data, String secret) {
-        try {
-            final Mac mac = Mac.getInstance(ALGORITHM);
-            mac.init(new SecretKeySpec(Base64.getDecoder().decode(secret), ALGORITHM));
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
-            throw new IllegalStateException("No se pudo firmar el token", e);
-        }
+        final byte[] sessionKey = hmac(masterKey, (KEY_CONTEXT + secret).getBytes(StandardCharsets.UTF_8));
+        final byte[] signature = hmac(new SecretKeySpec(sessionKey, ALGORITHM), data.getBytes(StandardCharsets.UTF_8));
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
     }
 
     @Override
@@ -54,5 +62,15 @@ public class HmacTokenSigner implements TokenSigner {
         // SECURITY: comparación en tiempo constante, nunca equals.
         return MessageDigest.isEqual(sign(data, secret).getBytes(StandardCharsets.UTF_8),
                 signature.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] hmac(SecretKeySpec key, byte[] data) {
+        try {
+            final Mac mac = Mac.getInstance(ALGORITHM);
+            mac.init(key);
+            return mac.doFinal(data);
+        } catch (NoSuchAlgorithmException | InvalidKeyException e) {
+            throw new IllegalStateException("No se pudo firmar el token", e);
+        }
     }
 }

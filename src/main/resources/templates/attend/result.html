@@ -1,8 +1,7 @@
 <!DOCTYPE html>
 <!--
 Propósito: lo que ve el participante después de escanear (diseño para móvil).
-  Modelo: status (registered | already | invalid | closed | not-enrolled, derivado de RegistrationResult
-  en AttendanceController) y, si se registró, registeredAt (ya en la zona attendance.time-zone).
+  Modelo: status (enum CheckInStatus, derivado de RegistrationResult en AttendanceController) y, si se registró, registeredAt (ya en la zona attendance.time-zone).
   SECURITY: no mostrar el token ni detalles técnicos del fallo.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -15,27 +14,27 @@ Propósito: lo que ve el participante después de escanear (diseño para móvil)
 <body class="page-result">
     <main th:switch="${status}">
         <!-- El ícono es decorativo (aria-hidden): el texto ya dice el resultado. -->
-        <div th:case="'registered'" class="message message-ok" role="status">
+        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).REGISTERED}" class="message message-ok" role="status">
             <span class="message-icon" aria-hidden="true">✓</span>
             Asistencia registrada a las
             <strong th:text="${#temporals.format(registeredAt, 'HH:mm')}">00:00</strong>
         </div>
-        <div th:case="'already'" class="message message-ok" role="status">
+        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).ALREADY_REGISTERED}" class="message message-ok" role="status">
             <span class="message-icon" aria-hidden="true">✓</span>
             Ya habías registrado tu asistencia
         </div>
-        <div th:case="'invalid'">
+        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).INVALID_TOKEN}">
             <div class="message message-warn" role="status">
                 <span class="message-icon" aria-hidden="true">↻</span>
                 QR inválido o vencido, escanea de nuevo
             </div>
             <p class="hint">El código cambia cada pocos segundos: escanea el que está en pantalla ahora.</p>
         </div>
-        <div th:case="'closed'" class="message message-error" role="status">
+        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).SESSION_CLOSED}" class="message message-error" role="status">
             <span class="message-icon" aria-hidden="true">✕</span>
             La sesión ya fue cerrada
         </div>
-        <div th:case="'not-enrolled'">
+        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).NOT_ENROLLED}">
             <div class="message message-error" role="status">
                 <span class="message-icon" aria-hidden="true">✕</span>
                 No estás inscrito en este curso

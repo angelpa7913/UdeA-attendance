@@ -1,5 +1,7 @@
 package com.attendance.attendance.infrastructure.persistence;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +29,8 @@ import com.attendance.attendance.domain.AttendanceRecord;
 @Component
 public class AttendancePersistenceAdapter implements AttendanceRepository {
 
+    private static final Logger LOG = LoggerFactory.getLogger(AttendancePersistenceAdapter.class);
+
     private final AttendanceRecordSpringDataRepository records;
 
     public AttendancePersistenceAdapter(AttendanceRecordSpringDataRepository records) {
@@ -44,7 +48,14 @@ public class AttendancePersistenceAdapter implements AttendanceRepository {
             records.saveAndFlush(AttendanceRecordMapper.toJpa(attendanceRecord));
             return true;
         } catch (DataIntegrityViolationException e) {
-            return false;
+            // Solo la PK duplicada (otro registro simultáneo del mismo participante) es "ya registrado".
+            // Cualquier otra violación (p. ej. una FK) es un error real: se deja en el log y se propaga.
+            if (exists(attendanceRecord.sessionId(), attendanceRecord.participantId())) {
+                return false;
+            }
+            LOG.warn("No se pudo guardar la asistencia de la sesión {}: violación de integridad inesperada",
+                    attendanceRecord.sessionId(), e);
+            throw e;
         }
     }
 

@@ -116,13 +116,13 @@ public class AttendanceController {
     }
 
     // SECURITY: la vista no da más detalle que "QR inválido o vencido".
-    private static String statusOf(RegistrationResult result) {
+    private static CheckInStatus statusOf(RegistrationResult result) {
         return switch (result) {
-            case RegistrationResult.Registered registered -> "registered";
-            case RegistrationResult.InvalidToken invalid -> "invalid";
-            case RegistrationResult.SessionClosed closed -> "closed";
-            case RegistrationResult.NotEnrolled notEnrolled -> "not-enrolled";
-            case RegistrationResult.AlreadyRegistered already -> "already";
+            case RegistrationResult.Registered registered -> CheckInStatus.REGISTERED;
+            case RegistrationResult.InvalidToken invalid -> CheckInStatus.INVALID_TOKEN;
+            case RegistrationResult.SessionClosed closed -> CheckInStatus.SESSION_CLOSED;
+            case RegistrationResult.NotEnrolled notEnrolled -> CheckInStatus.NOT_ENROLLED;
+            case RegistrationResult.AlreadyRegistered already -> CheckInStatus.ALREADY_REGISTERED;
         };
     }
 }

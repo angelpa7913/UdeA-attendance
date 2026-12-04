@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.attendance.enrollment.api.ImportEnrollmentsUseCase;
 import com.attendance.enrollment.api.ImportSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
+import com.attendance.enrollment.infrastructure.config.ImportProperties;
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.identity.api.Role;
@@ -53,7 +54,7 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
-@EnableConfigurationProperties(AttendanceProperties.class)
+@EnableConfigurationProperties({AttendanceProperties.class, ImportProperties.class})
 @Import({SecurityConfig.class, LoginFailureHandler.class})
 class CourseControllerTest {
 
@@ -104,6 +105,19 @@ class CourseControllerTest {
         given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.INSTRUCTOR)));
         given(listInstructorCourses.coursesOf("profe@example.com")).willReturn(List.of());
         mvc.perform(get("/instructor/courses").with(instructor())).andExpect(status().isOk());
+    }
+
+    @Test
+    void fileOverLimitIsExplainedWithoutImporting() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.INSTRUCTOR)));
+        final MockMultipartFile big = new MockMultipartFile("file", "inscritos.csv", "text/csv",
+                new byte[1024 * 1024 + 1]);
+        mvc.perform(multipart("/instructor/courses/import").file(big).with(instructor()).with(csrf()))
+                .andExpect(redirectedUrl("/instructor/courses"))
+                .andExpect(flash().attribute("importSummary", new ImportSummary(0, 0, List.of(
+                        "El archivo pesa más de 1 MB. Divídelo en varios archivos más pequeños e impórtalos "
+                                + "por separado."))));
+        verifyNoInteractions(importEnrollments);
     }
 
     @Test

@@ -19,6 +19,7 @@ import com.attendance.session.domain.ClassSession;
 import com.attendance.session.domain.QrToken;
 import com.attendance.session.infrastructure.crypto.HmacTokenSigner;
 import com.attendance.session.domain.QrPolicy;
+import com.attendance.session.infrastructure.config.TokenKeyProperties;
 import com.attendance.session.domain.SessionPolicy;
 
 /**
@@ -51,7 +52,7 @@ class ValidateTokenServiceTest {
     private static final long CURRENT_WINDOW = 50L;
     private static final int MAX_DURATION_MINUTES = 240;
 
-    private final TokenSigner signer = new HmacTokenSigner();
+    private final TokenSigner signer = new HmacTokenSigner(new TokenKeyProperties("clave-maestra-de-pruebas-0123456789abcdef"));
     private ClassSession stored;
     private ValidateTokenService service;
 

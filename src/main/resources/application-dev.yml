@@ -33,6 +33,9 @@ spring:
       enabled: true             # SECURITY: solo en dev, nunca en producción
 
 attendance:
+  session:
+    # Clave solo para desarrollo, para arrancar sin configurar nada. Nunca la uses en producción.
+    token-key: ${ATTENDANCE_TOKEN_KEY:clave-de-desarrollo-no-usar-en-produccion-0123456789}
   institution-name: "Institución de desarrollo"
   allowed-email-domains:
     - example.com

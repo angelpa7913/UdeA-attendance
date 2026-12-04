@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.unit.DataSize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.attendance.enrollment.api.ImportEnrollmentsUseCase;
 import com.attendance.enrollment.api.ImportSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
+import com.attendance.enrollment.infrastructure.config.ImportProperties;
 import com.attendance.identity.api.CurrentUser;
 
 /**
@@ -53,11 +55,13 @@ public class CourseController {
 
     private final ListInstructorCoursesUseCase listInstructorCourses;
     private final ImportEnrollmentsUseCase importEnrollments;
+    private final DataSize maxFileSize;
 
     public CourseController(ListInstructorCoursesUseCase listInstructorCourses,
-            ImportEnrollmentsUseCase importEnrollments) {
+            ImportEnrollmentsUseCase importEnrollments, ImportProperties importProperties) {
         this.listInstructorCourses = listInstructorCourses;
         this.importEnrollments = importEnrollments;
+        this.maxFileSize = importProperties.maxFileSize();
     }
 
     @GetMapping(COURSES_PATH)
@@ -75,11 +79,20 @@ public class CourseController {
     }
 
     private ImportSummary importFrom(MultipartFile file, String instructorEmail) throws IOException {
+        if (file.getSize() > maxFileSize.toBytes()) {
+            LOG.info("Importación rechazada: el archivo pesa {} bytes", file.getSize());
+            return new ImportSummary(0, 0, List.of("El archivo pesa más de " + readable(maxFileSize)
+                    + ". Divídelo en varios archivos más pequeños e impórtalos por separado."));
+        }
         try {
             return importEnrollments.importEnrollments(CSV_SOURCE, file.getInputStream(), instructorEmail);
         } catch (DataIntegrityViolationException e) {
             LOG.warn("Importación revertida: chocó con otra importación simultánea", e);
             return new ImportSummary(0, 0, List.of(CONCURRENT_IMPORT));
         }
+    }
+
+    private static String readable(DataSize size) {
+        return size.toMegabytes() >= 1 ? size.toMegabytes() + " MB" : size.toKilobytes() + " KB";
     }
 }

@@ -163,6 +163,10 @@ OIDC_ISSUER_URI=https://accounts.google.com
 OIDC_CLIENT_ID=pega-aqui-el-client-id
 OIDC_CLIENT_SECRET=pega-aqui-el-client-secret
 
+# --- Firma del QR ---
+# Clave maestra (mínimo 32 caracteres). Genérala con: openssl rand -base64 32
+ATTENDANCE_TOKEN_KEY=pega-aqui-la-clave-generada
+
 # --- Institución ---
 ATTENDANCE_INSTITUTIONNAME="Universidad de Antioquia"
 ATTENDANCE_ALLOWEDEMAILDOMAINS=udea.edu.co
@@ -194,6 +198,7 @@ sudo chmod 640 /etc/attendance/attendance.env
 |----------|----------|
 | `DB_*` | Conexión a PostgreSQL |
 | `OIDC_*` | Proveedor de login. Cambiar de proveedor es cambiar solo estas tres |
+| `ATTENDANCE_TOKEN_KEY` | Clave maestra de la firma del QR. **Obligatoria**: sin ella la aplicación no arranca. La base solo guarda un aleatorio por sesión, así que una copia de la base no basta para fabricar QR. Si la cambias, los QR proyectados en ese momento dejan de servir hasta que la pantalla muestre el siguiente |
 | `ATTENDANCE_INSTITUTIONNAME` | Nombre que se muestra en todas las páginas |
 | `ATTENDANCE_ALLOWEDEMAILDOMAINS` | Dominios que pueden entrar, separados por comas. Cualquier otro correo es rechazado |
 | `INSTRUCTOR_EMAILS` | Instructores iniciales. **Quien esté aquí puede crear cursos**: mantenla corta |
@@ -208,9 +213,11 @@ Otras opciones, todas con un valor por defecto razonable (ver `application.yml`)
 |----------|-------------|----------|
 | `ATTENDANCE_QR_WINDOWSECONDS` | 20 | Cada cuántos segundos cambia el QR |
 | `ATTENDANCE_QR_TOLERANCEWINDOWS` | 1 | Ventanas anteriores aceptadas (latencia al escanear) |
-| `ATTENDANCE_QR_LOGINGRACESECONDS` | 120 | Plazo para terminar el login si se escaneó sin sesión iniciada |
+| `ATTENDANCE_QR_LOGINGRACESECONDS` | 120 | Plazo entre el escaneo y el toque en "Registrar mi asistencia" (incluye el login si hacía falta) |
 | `ATTENDANCE_SESSION_MAXDURATIONMINUTES` | 240 | Una sesión de asistencia olvidada se cierra sola pasado este tiempo |
 | `ATTENDANCE_QR_IMAGESIZE` | 480 | Lado en píxeles de la imagen del QR |
+| `ATTENDANCE_IMPORT_MAXFILESIZE` | 1MB | Tamaño máximo del CSV de inscritos (el servidor acepta hasta 10MB para poder explicar el error) |
+| `ATTENDANCE_LOGIN_REQUIREVERIFIEDEMAIL` | true | Solo entran correos con `email_verified=true`. Ponerlo en `false` solo con un proveedor que no envía el claim y no deja editar el correo |
 
 > **Nunca** pongas `SPRING_PROFILES_ACTIVE=dev` en producción: carga datos de prueba, acepta `gmail.com` y
 > confía en cabeceras de cualquier origen.
@@ -423,6 +430,7 @@ ejecuta `sudo systemctl restart attendance`.
 - [ ] Solo los puertos 22, 80 y 443 abiertos; PostgreSQL y el 8080 solo locales.
 - [ ] `ATTENDANCE_ALLOWEDEMAILDOMAINS` solo con los dominios de la institución.
 - [ ] `INSTRUCTOR_EMAILS` con la lista mínima de profesores.
+- [ ] `ATTENDANCE_TOKEN_KEY` generada con `openssl rand -base64 32`, distinta de la de desarrollo y fuera de cualquier repositorio.
 - [ ] `SERVER_FORWARDHEADERSSTRATEGY=native` y `SERVER_ADDRESS=127.0.0.1` (nunca `framework` en producción).
 - [ ] Copias de seguridad automáticas, guardadas también fuera del servidor.
 

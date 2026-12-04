@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,14 +87,20 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
     }
 
     private ImportSummary importRows(List<EnrollmentRow> rows, String instructorEmail) {
-        final ImportBatch batch = ImportBatch.load(importRepository,
-                rows.stream().filter(validator::isValid).toList(), instructorEmail);
+        // Cada fila se valida una sola vez; el lote solo carga lo que necesitan las válidas.
+        final List<Optional<String>> validation = rows.stream().map(validator::validate).toList();
+        final List<EnrollmentRow> validRows = IntStream.range(0, rows.size())
+                .filter(index -> validation.get(index).isEmpty())
+                .mapToObj(rows::get)
+                .toList();
+        final ImportBatch batch = ImportBatch.load(importRepository, validRows, instructorEmail);
         final Set<Enrollment> enrollments = new LinkedHashSet<>();
         final List<String> errors = new ArrayList<>();
         for (int index = 0; index < rows.size(); index++) {
             final int rowNumber = index + 1;
-            importRow(rows.get(index), batch, enrollments)
-                    .ifPresent(error -> errors.add("Fila " + rowNumber + ": " + error));
+            final EnrollmentRow row = rows.get(index);
+            final Optional<String> error = validation.get(index).or(() -> enroll(row, batch, enrollments));
+            error.ifPresent(message -> errors.add("Fila " + rowNumber + ": " + message));
         }
         final int imported = importRepository.enrollAll(enrollments);
         LOG.info("Importación de inscritos: {} filas, {} inscripciones nuevas, {} con error",
@@ -101,12 +108,8 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
         return new ImportSummary(imported, rows.size() - imported, errors);
     }
 
-    // Devuelve el error de la fila; si es válida, agrega su inscripción al lote.
-    private Optional<String> importRow(EnrollmentRow row, ImportBatch batch, Set<Enrollment> enrollments) {
-        final Optional<String> invalid = validator.validate(row);
-        if (invalid.isPresent()) {
-            return invalid;
-        }
+    // Fila ya validada: agrega su inscripción al lote o devuelve por qué no se pudo.
+    private static Optional<String> enroll(EnrollmentRow row, ImportBatch batch, Set<Enrollment> enrollments) {
         final Optional<Enrollment> enrollment = batch.enrollmentFor(row);
         enrollment.ifPresent(enrollments::add);
         return enrollment.isPresent() ? Optional.empty() : Optional.of("el curso pertenece a otro instructor");

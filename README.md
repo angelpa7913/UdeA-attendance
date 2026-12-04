@@ -71,6 +71,8 @@ Todo lo específico de una institución está en `src/main/resources/application
 | `attendance.qr.tolerance-windows` | Ventanas anteriores aceptadas (latencia al escanear) |
 | `attendance.qr.login-grace-seconds` | Plazo entre el escaneo y el toque en "Registrar mi asistencia" (incluye el login si hacía falta) |
 | `attendance.qr.image-size` | Lado en píxeles de la imagen del QR |
+| `attendance.session.token-key` | Clave maestra de la firma del QR (`ATTENDANCE_TOKEN_KEY`, mínimo 32 caracteres, **obligatoria**; el perfil `dev` trae una propia). La base solo guarda un aleatorio por sesión |
+| `attendance.import.max-file-size` | Tamaño máximo del CSV de inscritos (por defecto `1MB`) |
 | `attendance.session.max-duration-minutes` | Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor olvide cerrarla |
 | `attendance.time-zone` | Zona horaria de las horas que ve el usuario (reporte CSV y pantalla del participante); `ATTENDANCE_TIME_ZONE`. En la base todo se guarda en UTC |
 
@@ -125,10 +127,11 @@ reporting ───────────────────────�
 ```
 token     = sessionId.window.signature
 window    = epochSeconds(clock) / windowSeconds
-signature = Base64Url(HMAC-SHA256(Base64Decode(sessionSecret), sessionId + "." + window))
+sessionKey = HMAC-SHA256(tokenKey, "attendance-qr-session-key:" + sessionSecret)
+signature  = Base64Url(HMAC-SHA256(sessionKey, sessionId + "." + window))
 ```
 
-Es válido si `window` es la actual o está hasta `toleranceWindows` atrás. La firma se compara en tiempo constante. El secreto nunca sale del servidor. La rotación no usa hilos: el servidor calcula el token del momento y el navegador recarga la imagen con `setInterval`.
+Es válido si `window` es la actual o está hasta `toleranceWindows` atrás. La firma se compara en tiempo constante. El secreto nunca sale del servidor, y `tokenKey` (`ATTENDANCE_TOKEN_KEY`) ni siquiera está en la base: una copia de la base no basta para firmar. La rotación no usa hilos: el servidor calcula el token del momento y el navegador recarga la imagen con `setInterval`.
 
 ### Base de datos
 
@@ -151,9 +154,9 @@ Un doble clic en "Iniciar sesión de asistencia" no abre dos sesiones: `sessions
 4. Agrega sus tablas con una nueva migración `V<n>__<modulo>.sql`. Si necesita parámetros, crea su propio `@ConfigurationProperties` en `infrastructure/config/` (no edites `AttendanceProperties`).
 5. Corre `mvn verify`: `ModularityTest` falla si rompiste algún límite.
 
-Extensiones típicas sin tocar código existente:
-- **Nuevo formato de reporte:** valor en `ReportFormat` + clase `implements ReportExporter`.
-- **Nueva fuente de inscritos:** clase `implements EnrollmentSource`.
+Extensiones típicas (sin tocar servicios ni plantillas):
+- **Nuevo formato de reporte:** agrega un valor al enum `ReportFormat` (nombre, tipo de contenido y extensión) y una clase `implements ReportExporter`. El servicio elige el exportador y la página lista los formatos del enum, así que no cambian.
+- **Nueva fuente de inscritos:** una clase `implements EnrollmentSource`. Hoy el formulario solo sube CSV (`CourseController` pide la fuente `"csv"`); ofrecer otra fuente en la pantalla exige agregar ese selector.
 - **Otro proveedor de login:** solo YAML.
 
 ## Reglas del código

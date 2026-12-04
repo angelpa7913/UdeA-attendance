@@ -17,6 +17,7 @@ import com.attendance.session.domain.ClassSession;
 import com.attendance.session.domain.QrToken;
 import com.attendance.session.infrastructure.crypto.HmacTokenSigner;
 import com.attendance.session.domain.QrPolicy;
+import com.attendance.session.infrastructure.config.TokenKeyProperties;
 import com.attendance.session.domain.SessionPolicy;
 
 /**
@@ -37,7 +38,7 @@ class SessionServicesTest {
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final SingleSession repository = new SingleSession();
-    private final HmacTokenSigner signer = new HmacTokenSigner();
+    private final HmacTokenSigner signer = new HmacTokenSigner(new TokenKeyProperties("clave-maestra-de-pruebas-0123456789abcdef"));
 
     @Test
     void ownerClosesSessionAtCurrentInstant() {

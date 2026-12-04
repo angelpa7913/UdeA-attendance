@@ -14,8 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -166,6 +170,26 @@ class AttendanceControllerTest {
         mvc.perform(get("/attend").param("t", TOKEN).with(oidcLogin()))
                 .andExpect(redirectedUrl("/attend/confirm"));
         verifyNoInteractions(registerAttendance);
+    }
+
+    @ParameterizedTest
+    @MethodSource("resultsAndTexts")
+    void everyResultHasItsMessage(RegistrationResult result, String text) throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+        given(registerAttendance.register(TOKEN, EMAIL, NOW)).willReturn(result);
+
+        mvc.perform(post("/attend/confirm").session(pendingSession(NOW)).with(oidcLogin()).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(text)));
+    }
+
+    static Stream<Arguments> resultsAndTexts() {
+        return Stream.of(
+                Arguments.of(new RegistrationResult.Registered(1L, NOW), "Asistencia registrada"),
+                Arguments.of(new RegistrationResult.AlreadyRegistered(), "Ya habías registrado"),
+                Arguments.of(new RegistrationResult.InvalidToken(), "QR inválido o vencido"),
+                Arguments.of(new RegistrationResult.SessionClosed(), "La sesión ya fue cerrada"),
+                Arguments.of(new RegistrationResult.NotEnrolled(), "No estás inscrito"));
     }
 
     private static MockHttpSession pendingSession(Instant scannedAt) {

@@ -48,10 +48,6 @@ final class EnrollmentRowValidator {
         return Optional.empty();
     }
 
-    boolean isValid(EnrollmentRow row) {
-        return validate(row).isEmpty();
-    }
-
     private static boolean hasBlankRequiredField(EnrollmentRow row) {
         return Stream.of(row.participantEmail(), row.participantName(), row.courseCode(), row.courseGroup(),
                 row.courseName()).anyMatch(value -> value == null || value.isBlank());

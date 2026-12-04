@@ -14,12 +14,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -39,7 +45,8 @@ import com.attendance.session.domain.ClassSession;
  * <h2>Propósito</h2>
  * Prueba de punta a punta con la aplicación completa: seguridad real, todos los módulos, base de
  * datos H2 y las mismas migraciones Flyway de producción. Solo el login con el proveedor se simula
- * ({@code oidcLogin()}), porque depende de un servicio externo.
+ * ({@code oidcLogin()}), porque depende de un servicio externo. El reloj es controlable
+ * ({@code MutableClock}): la prueba no depende de cuánto tarde ni de la hora real.
  *
  * <h2>Recorrido</h2>
  * Instructor inicial importa un CSV → abre una sesión → participantes escanean (con sesión y sin
@@ -63,15 +70,19 @@ import com.attendance.session.domain.ClassSession;
     "spring.security.oauth2.client.provider.offline.user-name-attribute=sub",
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
-    "attendance.instructor-emails=profe@example.com"
+    "attendance.instructor-emails=profe@example.com",
+    "attendance.session.token-key=clave-maestra-de-pruebas-0123456789abcdef"
 })
 @AutoConfigureMockMvc
+@Import(AttendanceFlowIntegrationTest.ControlledClock.class)
 class AttendanceFlowIntegrationTest {
 
     private static final String INSTRUCTOR = "profe@example.com";
     private static final String ANA = "ana@example.com";
     private static final String BRUNO = "bruno@example.com";
     private static final String OUTSIDER = "intruso@example.com";
+    // Martes a media mañana en Bogotá; el reloj solo avanza cuando la prueba lo pide.
+    private static final Instant START = Instant.parse("2026-03-03T15:00:00Z");
     private static final String CSV = """
             email,full_name,course_code,course_group,course_name,external_id
             ana@example.com,Ana Prueba,MAT-101,01,Cálculo,A-1
@@ -95,6 +106,14 @@ class AttendanceFlowIntegrationTest {
 
     @Autowired
     private SessionRepository sessionRepository;
+
+    @Autowired
+    private MutableClock clock;
+
+    @BeforeEach
+    void resetClock() {
+        clock.set(START);
+    }
 
     @Test
     void fullAttendanceFlow() throws Exception {
@@ -150,7 +169,7 @@ class AttendanceFlowIntegrationTest {
     void databaseAllowsOnlyOneOpenSessionPerCourse() throws Exception {
         // Simula el doble clic que gana la carrera: dos inserciones de sesión abierta del mismo curso.
         final long courseId = importCourse(CSV.replace("MAT-101", "QUI-301"), "QUI-301");
-        final Instant now = Instant.now();
+        final Instant now = clock.instant();
         assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-1", now)))
                 .isPresent();
         assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-2", now)))
@@ -160,6 +179,22 @@ class AttendanceFlowIntegrationTest {
         sessionRepository.save(open.close(now));
         assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-3", now)))
                 .isPresent();
+    }
+
+    @Test
+    void forgottenSessionExpiresAndANewOneCanBeStarted() throws Exception {
+        final long courseId = importCourse(CSV.replace("MAT-101", "BIO-110"), "BIO-110");
+        final long sessionId = startSession(courseId);
+
+        // El instructor olvidó cerrarla: pasada la duración máxima (240 min) ya no proyecta QR.
+        clock.advance(Duration.ofMinutes(241));
+        mvc.perform(get("/instructor/sessions/{id}", sessionId).with(instructor(INSTRUCTOR)))
+                .andExpect(status().isNotFound());
+
+        // Abrir de nuevo la cierra (en el instante del vencimiento) y crea otra.
+        assertThat(startSession(courseId)).isNotEqualTo(sessionId);
+        assertThat(sessionRepository.findById(sessionId).orElseThrow().closedAt())
+                .contains(START.plus(Duration.ofMinutes(240)));
     }
 
     @Test
@@ -258,6 +293,17 @@ class AttendanceFlowIntegrationTest {
 
     private static OidcLoginRequestPostProcessor user(String email) {
         return oidcLogin().idToken(token -> token.subject(email).claim("email", email));
+    }
+
+    /** Reemplaza el reloj del sistema (ClockConfig) por uno que la prueba controla. */
+    @TestConfiguration
+    static class ControlledClock {
+
+        @Bean
+        @Primary
+        MutableClock controlledClock() {
+            return new MutableClock(START);
+        }
     }
 
     // La authority que DomainRestrictedOidcUserService asigna al iniciar sesión a un instructor.

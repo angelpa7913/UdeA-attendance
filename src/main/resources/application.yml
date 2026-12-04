@@ -15,11 +15,13 @@ spring:
     username: ${DB_USER}
     password: ${DB_PASSWORD}
 
-  # SECURITY: limita el tamaño de los archivos que se pueden subir (importación CSV)
+  # SECURITY: tope del servidor para cualquier subida. Es más holgado que el límite real de la
+  # importación (attendance.import.max-file-size) para que el servidor alcance a leer el token CSRF del
+  # formulario y el instructor reciba un mensaje claro en vez de un 403.
   servlet:
     multipart:
-      max-file-size: 1MB
-      max-request-size: 1MB
+      max-file-size: 10MB
+      max-request-size: 10MB
 
   jpa:
     open-in-view: false
@@ -56,6 +58,8 @@ attendance:
   # base vacía nadie podría importar el primer curso. Después basta con tener cursos a su nombre.
   # SECURITY: quien esté aquí puede crear cursos e inscribir participantes.
   instructor-emails: ${INSTRUCTOR_EMAILS:}
+  import:
+    max-file-size: 1MB        # tamaño máximo del CSV de inscritos
   login:
     # SECURITY: solo entran correos que el proveedor marca como verificados (email_verified=true).
     # Google siempre envía el claim. Ponerlo en false solo con un proveedor que no lo envía y que no
@@ -73,3 +77,6 @@ attendance:
     # olvide cerrarla. No hay tareas programadas: se calcula con el reloj cada vez que se consulta.
     # SECURITY: evita que un QR fotografiado siga sirviendo días después.
     max-duration-minutes: 240
+    # SECURITY: clave maestra de la firma del QR (mínimo 32 caracteres; openssl rand -base64 32).
+    # Obligatoria. La base solo guarda un aleatorio por sesión: sin esta clave no sirve para firmar.
+    token-key: ${ATTENDANCE_TOKEN_KEY}
