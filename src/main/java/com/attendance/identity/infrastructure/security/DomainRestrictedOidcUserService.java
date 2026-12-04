@@ -17,7 +17,6 @@ import org.springframework.stereotype.Component;
 
 import com.attendance.identity.api.Role;
 import com.attendance.identity.application.RoleResolver;
-import com.attendance.shared.config.AttendanceProperties;
 import com.attendance.shared.domain.EmailAddress;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
@@ -40,7 +39,7 @@ import com.attendance.shared.domain.EmailDomainPolicy;
  * <ul>
  *   <li>{@code EmailAddress}, {@code EmailDomainPolicy} (shared.domain)</li>
  *   <li>{@code RoleResolver} (application)</li>
- *   <li>{@code AttendanceProperties} (shared), {@code LoginProperties}</li>
+ *   <li>{@code LoginProperties}</li>
  * </ul>
  */
 @Component
@@ -58,9 +57,9 @@ public class DomainRestrictedOidcUserService implements OAuth2UserService<OidcUs
     private final RoleResolver roleResolver;
     private final boolean requireVerifiedEmail;
 
-    public DomainRestrictedOidcUserService(AttendanceProperties properties, LoginProperties loginProperties,
+    public DomainRestrictedOidcUserService(EmailDomainPolicy emailDomainPolicy, LoginProperties loginProperties,
             RoleResolver roleResolver) {
-        this.emailDomainPolicy = new EmailDomainPolicy(properties.allowedEmailDomains());
+        this.emailDomainPolicy = emailDomainPolicy;
         this.roleResolver = roleResolver;
         this.requireVerifiedEmail = loginProperties.requireVerifiedEmail();
     }

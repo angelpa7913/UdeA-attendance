@@ -25,8 +25,7 @@ class CsvReportExporterTest {
             + "participant_email,participant_name,external_id,attended,registered_at";
 
     private final CsvReportExporter exporter = new CsvReportExporter(new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
-            new AttendanceProperties.Session(240), ZoneId.of("America/Bogota")));
+            List.of("x.com"), ZoneId.of("America/Bogota")));
 
     @Test
     void writesTimesInConfiguredZoneWithOffsetAndWithoutFractions() {

@@ -12,20 +12,19 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
 import org.junit.jupiter.api.Test;
 
 import com.attendance.enrollment.api.ImportSummary;
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentImportRepository;
 import com.attendance.enrollment.application.port.out.EnrollmentRow;
 import com.attendance.enrollment.application.port.out.EnrollmentSource;
 import com.attendance.enrollment.domain.Course;
 import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.shared.domain.EmailDomainPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -36,9 +35,7 @@ class ImportEnrollmentsServiceTest {
 
     private static final String INSTRUCTOR = "profe@x.com";
     private static final String OTHER_INSTRUCTOR = "otra@x.com";
-    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
-            new AttendanceProperties.Session(240), ZoneOffset.UTC);
+    private static final EmailDomainPolicy DOMAINS = new EmailDomainPolicy(List.of("x.com"));
 
     private final InMemoryEnrollments repository = new InMemoryEnrollments();
 
@@ -87,7 +84,7 @@ class ImportEnrollmentsServiceTest {
     @Test
     void reportsUnsupportedSourceType() {
         final ImportEnrollmentsService service =
-                new ImportEnrollmentsService(List.of(fixedSource(List.of())), repository, PROPERTIES);
+                new ImportEnrollmentsService(List.of(fixedSource(List.of())), repository, DOMAINS);
         assertThat(service.importEnrollments("xlsx", emptyStream(), INSTRUCTOR).errors())
                 .containsExactly("Tipo de fuente no soportado");
     }
@@ -112,7 +109,7 @@ class ImportEnrollmentsServiceTest {
     }
 
     private ImportSummary importWith(EnrollmentSource source) {
-        return new ImportEnrollmentsService(List.of(source), repository, PROPERTIES)
+        return new ImportEnrollmentsService(List.of(source), repository, DOMAINS)
                 .importEnrollments("csv", emptyStream(), INSTRUCTOR);
     }
 
@@ -149,26 +146,11 @@ class ImportEnrollmentsServiceTest {
     }
 
     /** Repositorio en memoria: asigna ids crecientes, como la base de datos. */
-    private static final class InMemoryEnrollments implements EnrollmentRepository {
+    private static final class InMemoryEnrollments implements EnrollmentImportRepository {
 
         private final List<Course> courses = new ArrayList<>();
         private final List<Participant> participants = new ArrayList<>();
         private final Set<Enrollment> enrollments = new HashSet<>();
-
-        @Override
-        public Optional<Long> findParticipantIdEnrolled(String email, long courseId) {
-            return Optional.empty();
-        }
-
-        @Override
-        public List<Course> findCoursesByInstructor(String email) {
-            return courses.stream().filter(course -> course.isInstructedBy(email)).toList();
-        }
-
-        @Override
-        public boolean hasCourses(String instructorEmail) {
-            return !findCoursesByInstructor(instructorEmail).isEmpty();
-        }
 
         @Override
         public List<Course> findCoursesByCodes(Collection<String> codes) {

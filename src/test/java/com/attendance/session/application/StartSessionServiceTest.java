@@ -12,11 +12,11 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.attendance.enrollment.api.CourseSummary;
+import com.attendance.enrollment.api.CheckInstructorUseCase;
 import com.attendance.session.api.StartSessionResult;
 import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.domain.ClassSession;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -29,14 +29,10 @@ class StartSessionServiceTest {
     private static final String INSTRUCTOR = "profe@x.com";
     private static final Instant NOW = Instant.ofEpochSecond(100_000);
     private static final int MAX_MINUTES = 240;
-    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
-            new AttendanceProperties.Session(MAX_MINUTES), ZoneOffset.UTC);
+    private static final SessionPolicy SESSION_POLICY = new SessionPolicy(Duration.ofMinutes(MAX_MINUTES));
 
     private final InMemorySessions sessions = new InMemorySessions();
-    private final StartSessionService service = new StartSessionService(
-            email -> List.of(new CourseSummary(COURSE_ID, "MAT-101", "01", "Cálculo", INSTRUCTOR)),
-            sessions, () -> "secreto-nuevo", PROPERTIES, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final StartSessionService service = service(true);
 
     @Test
     void reusesOpenSessionThatHasNotExpired() {
@@ -59,20 +55,47 @@ class StartSessionServiceTest {
 
     @Test
     void rejectsInstructorWhoDoesNotOwnTheCourse() {
-        final StartSessionService otherCourse = new StartSessionService(email -> List.of(), sessions,
-                () -> "secreto", PROPERTIES, Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThat(service(false).start(COURSE_ID, INSTRUCTOR)).isInstanceOf(StartSessionResult.NotCourseOwner.class);
+    }
 
-        assertThat(otherCourse.start(COURSE_ID, INSTRUCTOR)).isInstanceOf(StartSessionResult.NotCourseOwner.class);
+    @Test
+    void doubleClickThatLosesTheRaceReturnsTheWinnersSession() {
+        // La otra petición insertó su sesión entre nuestra búsqueda y nuestra inserción.
+        sessions.save(openedAt(NOW, 1L));
+        sessions.hideOpenSessionOnce();
+
+        assertThat(service.start(COURSE_ID, INSTRUCTOR)).isEqualTo(new StartSessionResult.AlreadyOpen(1L));
+        assertThat(sessions.count()).isEqualTo(1);
+    }
+
+    private StartSessionService service(boolean ownsCourse) {
+        final CheckInstructorUseCase checkInstructor = new CheckInstructorUseCase() {
+            @Override
+            public boolean hasCourses(String instructorEmail) {
+                return ownsCourse;
+            }
+
+            @Override
+            public boolean teaches(String instructorEmail, long courseId) {
+                return ownsCourse && courseId == COURSE_ID && INSTRUCTOR.equals(instructorEmail);
+            }
+        };
+        return new StartSessionService(checkInstructor, sessions, () -> "secreto-nuevo", SESSION_POLICY,
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static ClassSession openedAt(Instant openedAt, long id) {
         return ClassSession.restore(id, COURSE_ID, INSTRUCTOR, "secreto", openedAt, null);
     }
 
-    /** Repositorio en memoria: asigna ids crecientes a las sesiones nuevas, como la base de datos. */
+    /**
+     * Repositorio en memoria: asigna ids crecientes a las sesiones nuevas y, como la restricción única
+     * de la base, no admite dos sesiones abiertas del mismo curso.
+     */
     private static final class InMemorySessions implements SessionRepository {
 
         private final List<ClassSession> stored = new ArrayList<>();
+        private boolean hideOpenOnce;
 
         @Override
         public ClassSession save(ClassSession session) {
@@ -91,12 +114,27 @@ class StartSessionServiceTest {
 
         @Override
         public Optional<ClassSession> findOpenByCourse(long courseId) {
+            if (hideOpenOnce) {
+                hideOpenOnce = false;
+                return Optional.empty();
+            }
             return stored.stream().filter(s -> s.courseId() == courseId && s.isOpen()).findFirst();
         }
 
         @Override
-        public void lockCourse(long courseId) {
-            // En memoria no hay concurrencia que serializar.
+        public Optional<ClassSession> saveNewOpen(ClassSession session) {
+            final boolean courseHasOpen = stored.stream()
+                    .anyMatch(s -> s.courseId() == session.courseId() && s.isOpen());
+            return courseHasOpen ? Optional.empty() : Optional.of(save(session));
+        }
+
+        /** Simula que otra petición insertó su sesión justo después de nuestra búsqueda. */
+        void hideOpenSessionOnce() {
+            hideOpenOnce = true;
+        }
+
+        int count() {
+            return stored.size();
         }
 
         ClassSession byId(long id) {

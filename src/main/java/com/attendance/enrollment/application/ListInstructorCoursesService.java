@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 import com.attendance.enrollment.api.CourseSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 import com.attendance.enrollment.domain.Course;
 
 /**
@@ -24,21 +24,21 @@ import com.attendance.enrollment.domain.Course;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code EnrollmentRepository} (port.out)</li>
+ *   <li>{@code EnrollmentQueries} (port.out)</li>
  * </ul>
  */
 @Service
 public class ListInstructorCoursesService implements ListInstructorCoursesUseCase {
 
-    private final EnrollmentRepository enrollmentRepository;
+    private final EnrollmentQueries enrollmentQueries;
 
-    public ListInstructorCoursesService(EnrollmentRepository enrollmentRepository) {
-        this.enrollmentRepository = enrollmentRepository;
+    public ListInstructorCoursesService(EnrollmentQueries enrollmentQueries) {
+        this.enrollmentQueries = enrollmentQueries;
     }
 
     @Override
     public List<CourseSummary> coursesOf(String instructorEmail) {
-        return enrollmentRepository.findCoursesByInstructor(instructorEmail).stream()
+        return enrollmentQueries.findCoursesByInstructor(instructorEmail).stream()
                 .map(ListInstructorCoursesService::toSummary)
                 .toList();
     }

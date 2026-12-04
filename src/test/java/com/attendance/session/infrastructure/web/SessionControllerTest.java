@@ -34,6 +34,9 @@ import com.attendance.session.api.CloseSessionUseCase;
 import com.attendance.session.api.GetCurrentTokenUseCase;
 import com.attendance.session.api.StartSessionResult;
 import com.attendance.session.api.StartSessionUseCase;
+import com.attendance.session.infrastructure.config.QrProperties;
+import com.attendance.session.infrastructure.config.SessionConfig;
+import com.attendance.session.infrastructure.config.SessionProperties;
 import com.attendance.session.infrastructure.qr.QrImageRenderer;
 import com.attendance.shared.config.AttendanceProperties;
 
@@ -51,8 +54,8 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
-@EnableConfigurationProperties(AttendanceProperties.class)
-@Import({SecurityConfig.class, LoginFailureHandler.class})
+@EnableConfigurationProperties({AttendanceProperties.class, QrProperties.class, SessionProperties.class})
+@Import({SecurityConfig.class, LoginFailureHandler.class, SessionConfig.class})
 class SessionControllerTest {
 
     private static final String EMAIL = "profe@example.com";

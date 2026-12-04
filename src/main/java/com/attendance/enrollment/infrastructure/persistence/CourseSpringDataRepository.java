@@ -29,5 +29,7 @@ public interface CourseSpringDataRepository extends JpaRepository<CourseJpaEntit
 
     boolean existsByInstructorEmail(String email);
 
+    boolean existsByIdAndInstructorEmail(long id, String email);
+
     List<CourseJpaEntity> findByCodeIn(Collection<String> codes);
 }

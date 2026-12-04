@@ -13,7 +13,7 @@ import com.attendance.reporting.api.GeneratedReport;
 import com.attendance.reporting.api.ReportFormat;
 import com.attendance.reporting.application.port.out.ReportDataSource;
 import com.attendance.reporting.application.port.out.ReportExporter;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.shared.domain.Institution;
 
 /**
  * <h2>Propósito</h2>
@@ -46,14 +46,14 @@ public class GenerateReportService implements GenerateReportUseCase {
 
     private final List<ReportExporter> exporters;
     private final ReportDataSource reportDataSource;
-    private final AttendanceProperties properties;
+    private final Institution institution;
     private final Clock clock;
 
     public GenerateReportService(List<ReportExporter> exporters, ReportDataSource reportDataSource,
-            AttendanceProperties properties, Clock clock) {
+            Institution institution, Clock clock) {
         this.exporters = List.copyOf(exporters);
         this.reportDataSource = reportDataSource;
-        this.properties = properties;
+        this.institution = institution;
         this.clock = clock;
     }
 
@@ -75,8 +75,8 @@ public class GenerateReportService implements GenerateReportUseCase {
 
     // La fecha es la de la institución: el reloj va en UTC y en Colombia a las 19:00 ya es "mañana".
     private String fileName(long sessionId, ReportFormat format) {
-        return safe(properties.institutionName()) + FILE_NAME_SEPARATOR + sessionId + FILE_NAME_SEPARATOR
-                + LocalDate.now(clock.withZone(properties.timeZone())) + "." + format.extension();
+        return safe(institution.name()) + FILE_NAME_SEPARATOR + sessionId + FILE_NAME_SEPARATOR
+                + LocalDate.now(clock.withZone(institution.timeZone())) + "." + format.extension();
     }
 
     // SECURITY: el nombre del archivo no debe llevar caracteres que alteren la cabecera o la ruta.

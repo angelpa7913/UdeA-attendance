@@ -26,7 +26,8 @@ mvn -v   # debe decir "Java version: 21"
 
 ```bash
 cp .env.example .env          # completa los valores
-mvn verify                    # compila, Checkstyle y pruebas
+mvn verify                    # compila, Checkstyle y pruebas (H2, sin Docker)
+mvn verify -Pit               # además, la prueba de punta a punta sobre PostgreSQL (necesita Docker); antes de desplegar
 mvn spring-boot:run -Pdev     # H2 + datos de prueba (el perfil Maven agrega H2 y activa el perfil dev)
 ```
 
@@ -91,7 +92,7 @@ Monolito modular (un solo `.jar`) con arquitectura hexagonal dentro de cada mód
 
 ```
 com.attendance
-├── shared       kernel abierto: EmailAddress, EmailDomainPolicy, AttendanceProperties, Clock
+├── shared       kernel abierto: EmailAddress, EmailDomainPolicy, Institution, AttendanceProperties (solo lo transversal), Clock
 ├── identity     login OIDC, restricción por dominio, usuario actual
 ├── enrollment   participantes, cursos, inscripciones, importación CSV
 ├── session      abrir/cerrar sesión, token QR firmado (HMAC-SHA256)
@@ -116,8 +117,8 @@ reporting ───────────────────────�
 |---------|----------|-------------------|
 | `api/` | Casos de uso (interfaces) y DTOs (records) | `shared` |
 | `domain/` | Entidades y reglas puras, sin Spring ni JPA | `shared.domain` |
-| `application/` | Servicios que implementan los casos de uso; `port/out/` | `api`, `domain`, `shared`, `api` de otros módulos |
-| `infrastructure/` | Adaptadores: `web/`, `persistence/`, `security/`, ... | Todo lo anterior del mismo módulo |
+| `application/` | Servicios que implementan los casos de uso; `port/out/` | `api`, `domain`, `shared.domain`, `api` de otros módulos (nunca clases de configuración de Spring) |
+| `infrastructure/` | Adaptadores: `web/`, `persistence/`, `security/`, `config/` (su `@ConfigurationProperties` y los valores de dominio que reciben los servicios, p. ej. `SessionPolicy`) | Todo lo anterior del mismo módulo |
 
 ### Token del QR
 
@@ -140,14 +141,14 @@ Cada módulo es dueño de sus tablas; ninguno escribe en las de otro. Migracione
 | attendance | `attendance_records` (PK `(session_id, participant_id)`) |
 | reporting | solo lectura de las vistas `report_sessions` y `attendance_report` |
 
-Única excepción a "cada módulo solo toca lo suyo": al abrir una sesión, `session` bloquea la fila del curso (`SELECT id FROM courses ... FOR UPDATE`) para que un doble clic no abra dos sesiones. No lee ni modifica sus datos.
+Un doble clic en "Iniciar sesión de asistencia" no abre dos sesiones: `sessions.open_course_id` (igual a `course_id` mientras la sesión está abierta, `NULL` al cerrarla) tiene una restricción `UNIQUE`, y la petición que pierde responde con la sesión de la otra. `session` no bloquea ni lee tablas de otros módulos.
 
 ## Cómo agregar un módulo
 
 1. Crea `com.attendance.<modulo>` con `package-info.java` anotado con `@ApplicationModule`.
 2. Crea las capas `api/` (con `package-info.java` anotado con `@NamedInterface("api")`), `domain/`, `application/port/out/` e `infrastructure/`.
 3. Usa otros módulos solo a través de su `api`. Si un módulo existente necesita algo del nuevo, define la interfaz en el `api` del existente y que el nuevo la implemente (como `InstructorDirectory`).
-4. Agrega sus tablas con una nueva migración `V<n>__<modulo>.sql`.
+4. Agrega sus tablas con una nueva migración `V<n>__<modulo>.sql`. Si necesita parámetros, crea su propio `@ConfigurationProperties` en `infrastructure/config/` (no edites `AttendanceProperties`).
 5. Corre `mvn verify`: `ModularityTest` falla si rompiste algún límite.
 
 Extensiones típicas sin tocar código existente:

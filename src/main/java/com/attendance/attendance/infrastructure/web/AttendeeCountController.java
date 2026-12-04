@@ -12,7 +12,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.attendance.attendance.api.CountAttendeesUseCase;
 import com.attendance.identity.api.CurrentUser;
-import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.session.api.CheckSessionOwnershipUseCase;
 
 /**
@@ -31,7 +30,7 @@ import com.attendance.session.api.CheckSessionOwnershipUseCase;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
+ *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
  *   <li>{@code session.api.CheckSessionOwnershipUseCase}</li>
  *   <li>api de attendance</li>
  * </ul>
@@ -39,30 +38,23 @@ import com.attendance.session.api.CheckSessionOwnershipUseCase;
 @RestController
 public class AttendeeCountController {
 
-    private final GetCurrentUserUseCase getCurrentUser;
     private final CheckSessionOwnershipUseCase sessionOwnership;
     private final CountAttendeesUseCase countAttendees;
 
-    public AttendeeCountController(GetCurrentUserUseCase getCurrentUser,
-            CheckSessionOwnershipUseCase sessionOwnership, CountAttendeesUseCase countAttendees) {
-        this.getCurrentUser = getCurrentUser;
+    public AttendeeCountController(CheckSessionOwnershipUseCase sessionOwnership,
+            CountAttendeesUseCase countAttendees) {
         this.sessionOwnership = sessionOwnership;
         this.countAttendees = countAttendees;
     }
 
     @GetMapping("/instructor/sessions/{id}/count")
-    public ResponseEntity<Map<String, Long>> count(@PathVariable long id) {
+    public ResponseEntity<Map<String, Long>> count(@PathVariable long id, CurrentUser user) {
         // SECURITY: solo el instructor dueño de la sesión ve cuántos asistieron (404, no 403, para no
         // revelar qué ids existen).
-        if (!sessionOwnership.isOwner(id, currentEmail())) {
+        if (!sessionOwnership.isOwner(id, user.email())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Map.of("count", countAttendees.countBySession(id)));
-    }
-
-    private String currentEmail() {
-        return getCurrentUser.currentUser().map(CurrentUser::email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

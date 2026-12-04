@@ -10,14 +10,15 @@ import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Component;
 
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentImportRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 import com.attendance.enrollment.domain.Course;
 import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
 
 /**
  * <h2>Propósito</h2>
- * Implementa {@code EnrollmentRepository} con Spring Data.
+ * Implementa {@code EnrollmentQueries} y {@code EnrollmentImportRepository} con Spring Data.
  *
  * <h2>Responsabilidad SOLID</h2>
  * D/L: adaptador del puerto; intercambiable por uno en memoria.<br>
@@ -31,12 +32,12 @@ import com.attendance.enrollment.domain.Participant;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code EnrollmentRepository} (port.out)</li>
+ *   <li>{@code EnrollmentQueries} y {@code EnrollmentImportRepository} (port.out)</li>
  *   <li>Repositorios Spring Data y {@code EnrollmentMapper}</li>
  * </ul>
  */
 @Component
-public class EnrollmentPersistenceAdapter implements EnrollmentRepository {
+public class EnrollmentPersistenceAdapter implements EnrollmentQueries, EnrollmentImportRepository {
 
     private static final int IN_CLAUSE_CHUNK = 1000;
 
@@ -64,6 +65,11 @@ public class EnrollmentPersistenceAdapter implements EnrollmentRepository {
     @Override
     public boolean hasCourses(String instructorEmail) {
         return courses.existsByInstructorEmail(instructorEmail);
+    }
+
+    @Override
+    public boolean isInstructorOf(String instructorEmail, long courseId) {
+        return courses.existsByIdAndInstructorEmail(courseId, instructorEmail);
     }
 
     @Override

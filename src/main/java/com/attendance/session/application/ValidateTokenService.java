@@ -11,9 +11,9 @@ import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.application.port.out.TokenSigner;
 import com.attendance.session.domain.ClassSession;
+import com.attendance.session.domain.QrPolicy;
 import com.attendance.session.domain.QrToken;
-import com.attendance.session.domain.TimeWindow;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -40,14 +40,16 @@ public class ValidateTokenService implements ValidateTokenUseCase {
 
     private final SessionRepository sessionRepository;
     private final TokenSigner tokenSigner;
-    private final AttendanceProperties properties;
+    private final SessionPolicy sessionPolicy;
+    private final QrPolicy qrPolicy;
     private final Clock clock;
 
     public ValidateTokenService(SessionRepository sessionRepository, TokenSigner tokenSigner,
-            AttendanceProperties properties, Clock clock) {
+            SessionPolicy sessionPolicy, QrPolicy qrPolicy, Clock clock) {
         this.sessionRepository = sessionRepository;
         this.tokenSigner = tokenSigner;
-        this.properties = properties;
+        this.sessionPolicy = sessionPolicy;
+        this.qrPolicy = qrPolicy;
         this.clock = clock;
     }
 
@@ -65,18 +67,13 @@ public class ValidateTokenService implements ValidateTokenUseCase {
         return sessionRepository.findById(token.sessionId())
                 // SECURITY: la firma va antes que la ventana y el estado, para no revelar nada sin firma válida.
                 .filter(session -> tokenSigner.verify(token.signedData(), token.signature(), session.secret()))
-                .filter(session -> isWithinTolerance(token, scannedAt))
+                .filter(session -> qrPolicy.accepts(token.window(), scannedAt))
                 .map(session -> toValidated(token, session));
-    }
-
-    private boolean isWithinTolerance(QrToken token, Instant scannedAt) {
-        final TimeWindow current = TimeWindow.of(scannedAt, properties.qr().windowSeconds());
-        return new TimeWindow(token.window()).isWithinTolerance(current, properties.qr().toleranceWindows());
     }
 
     // "open" es el estado de ahora (no del escaneo) e incluye el vencimiento por duración máxima.
     private ValidatedSession toValidated(QrToken token, ClassSession session) {
-        final boolean open = session.isOpenAt(clock.instant(), properties.session().maxDuration());
+        final boolean open = sessionPolicy.isOpen(session, clock.instant());
         return new ValidatedSession(token.sessionId(), session.courseId(), open);
     }
 }

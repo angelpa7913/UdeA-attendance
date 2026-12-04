@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 
@@ -18,7 +17,8 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 
 import com.attendance.identity.application.RoleResolver;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.identity.domain.InstructorAllowlist;
+import com.attendance.shared.domain.EmailDomainPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -29,9 +29,6 @@ class DomainRestrictedOidcUserServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-03-04T12:00:00Z");
 
-    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("udea.edu.co"), new AttendanceProperties.Qr(20, 1, 120, 480), List.of("profe@udea.edu.co"),
-            new AttendanceProperties.Session(240), ZoneOffset.UTC);
 
     private final DomainRestrictedOidcUserService service = service(true);
 
@@ -80,8 +77,9 @@ class DomainRestrictedOidcUserServiceTest {
     }
 
     private static DomainRestrictedOidcUserService service(boolean requireVerifiedEmail) {
-        return new DomainRestrictedOidcUserService(PROPERTIES, new LoginProperties(requireVerifiedEmail),
-                new RoleResolver(email -> false, PROPERTIES));
+        return new DomainRestrictedOidcUserService(new EmailDomainPolicy(List.of("udea.edu.co")),
+                new LoginProperties(requireVerifiedEmail),
+                new RoleResolver(email -> false, new InstructorAllowlist(List.of("profe@udea.edu.co"))));
     }
 
     private void assertRejected(OidcUserRequest request, String errorCode) {

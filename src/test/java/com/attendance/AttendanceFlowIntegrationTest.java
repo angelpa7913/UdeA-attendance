@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +32,8 @@ import com.attendance.enrollment.api.CourseSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
 import com.attendance.session.api.CurrentToken;
 import com.attendance.session.api.GetCurrentTokenUseCase;
+import com.attendance.session.application.port.out.SessionRepository;
+import com.attendance.session.domain.ClassSession;
 
 /**
  * <h2>Propósito</h2>
@@ -90,6 +93,9 @@ class AttendanceFlowIntegrationTest {
     @Autowired
     private GetCurrentTokenUseCase getCurrentToken;
 
+    @Autowired
+    private SessionRepository sessionRepository;
+
     @Test
     void fullAttendanceFlow() throws Exception {
         final long courseId = importCourse(CSV, "MAT-101");
@@ -138,6 +144,22 @@ class AttendanceFlowIntegrationTest {
         mvc.perform(get("/instructor/sessions/{id}/report/download", sessionId)
                         .param("format", "CSV").with(instructor(OUTSIDER)))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void databaseAllowsOnlyOneOpenSessionPerCourse() throws Exception {
+        // Simula el doble clic que gana la carrera: dos inserciones de sesión abierta del mismo curso.
+        final long courseId = importCourse(CSV.replace("MAT-101", "QUI-301"), "QUI-301");
+        final Instant now = Instant.now();
+        assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-1", now)))
+                .isPresent();
+        assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-2", now)))
+                .isEmpty();
+        // Al cerrarla se libera el curso.
+        final ClassSession open = sessionRepository.findOpenByCourse(courseId).orElseThrow();
+        sessionRepository.save(open.close(now));
+        assertThat(sessionRepository.saveNewOpen(ClassSession.open(courseId, INSTRUCTOR, "secreto-3", now)))
+                .isPresent();
     }
 
     @Test

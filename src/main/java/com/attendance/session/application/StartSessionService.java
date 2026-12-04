@@ -1,21 +1,19 @@
 package com.attendance.session.application;
 
 import java.time.Clock;
-import java.time.Duration;
 import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
+import com.attendance.enrollment.api.CheckInstructorUseCase;
 import com.attendance.session.api.StartSessionResult;
 import com.attendance.session.api.StartSessionUseCase;
 import com.attendance.session.application.port.out.SecretGenerator;
 import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.domain.ClassSession;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -23,8 +21,9 @@ import com.attendance.shared.config.AttendanceProperties;
  *
  * <h2>Responsabilidad SOLID</h2>
  * S: un caso de uso. D: puertos por constructor.<br>
- * Concurrencia: corre en una transacción que bloquea el curso ({@code SessionRepository.lockCourse}),
- * así un doble clic en "Iniciar sesión de asistencia" no abre dos sesiones.<br>
+ * Concurrencia: la base no admite dos sesiones abiertas del mismo curso (restricción única de
+ * {@code V7}). Si un doble clic hace que dos peticiones inserten a la vez, la segunda pierde y
+ * responde con la sesión de la primera ({@code AlreadyOpen}). Sin bloqueos sobre tablas de otros módulos.<br>
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
@@ -34,64 +33,71 @@ import com.attendance.shared.config.AttendanceProperties;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code enrollment.api.ListInstructorCoursesUseCase}</li>
+ *   <li>{@code enrollment.api.CheckInstructorUseCase}</li>
  *   <li>{@code SessionRepository}, {@code SecretGenerator} (port.out)</li>
- *   <li>{@code java.time.Clock}</li>
+ *   <li>{@code SessionPolicy}, {@code java.time.Clock}</li>
  * </ul>
  */
+// Sin @Transactional a propósito: un choque con la restricción única marcaría toda la transacción para
+// rollback y no se podría volver a leer la sesión ganadora. Cada operación del repositorio es atómica.
 @Service
 public class StartSessionService implements StartSessionUseCase {
 
     private static final Logger LOG = LoggerFactory.getLogger(StartSessionService.class);
 
-    private final ListInstructorCoursesUseCase listInstructorCourses;
+    private final CheckInstructorUseCase checkInstructor;
     private final SessionRepository sessionRepository;
     private final SecretGenerator secretGenerator;
-    private final AttendanceProperties properties;
+    private final SessionPolicy sessionPolicy;
     private final Clock clock;
 
-    public StartSessionService(ListInstructorCoursesUseCase listInstructorCourses,
-            SessionRepository sessionRepository, SecretGenerator secretGenerator,
-            AttendanceProperties properties, Clock clock) {
-        this.listInstructorCourses = listInstructorCourses;
+    public StartSessionService(CheckInstructorUseCase checkInstructor, SessionRepository sessionRepository,
+            SecretGenerator secretGenerator, SessionPolicy sessionPolicy, Clock clock) {
+        this.checkInstructor = checkInstructor;
         this.sessionRepository = sessionRepository;
         this.secretGenerator = secretGenerator;
-        this.properties = properties;
+        this.sessionPolicy = sessionPolicy;
         this.clock = clock;
     }
 
     @Override
-    @Transactional
     public StartSessionResult start(long courseId, String instructorEmail) {
         // SECURITY: solo el instructor del curso puede abrirle sesiones.
-        if (listInstructorCourses.coursesOf(instructorEmail).stream().noneMatch(c -> c.id() == courseId)) {
+        if (!checkInstructor.teaches(instructorEmail, courseId)) {
             LOG.warn("Apertura de sesión rechazada: el curso {} no es del instructor que lo pidió", courseId);
             return new StartSessionResult.NotCourseOwner();
         }
-        sessionRepository.lockCourse(courseId);
-        return sessionRepository.findOpenByCourse(courseId)
-                .flatMap(this::closeIfExpired)
-                .flatMap(ClassSession::id)
+        return openSessionId(courseId)
                 .<StartSessionResult>map(StartSessionResult.AlreadyOpen::new)
                 .orElseGet(() -> open(courseId, instructorEmail));
     }
 
+    private Optional<Long> openSessionId(long courseId) {
+        return sessionRepository.findOpenByCourse(courseId)
+                .flatMap(this::closeIfExpired)
+                .flatMap(ClassSession::id);
+    }
+
     private StartSessionResult open(long courseId, String instructorEmail) {
-        final long sessionId = sessionRepository.save(
-                ClassSession.open(courseId, instructorEmail, secretGenerator.newSecret(), clock.instant()))
-                .id().orElseThrow();
-        LOG.info("Sesión {} abierta para el curso {}", sessionId, courseId);
-        return new StartSessionResult.Started(sessionId);
+        final ClassSession session =
+                ClassSession.open(courseId, instructorEmail, secretGenerator.newSecret(), clock.instant());
+        final Optional<Long> sessionId = sessionRepository.saveNewOpen(session).flatMap(ClassSession::id);
+        if (sessionId.isPresent()) {
+            LOG.info("Sesión {} abierta para el curso {}", sessionId.get(), courseId);
+            return new StartSessionResult.Started(sessionId.get());
+        }
+        // Otra petición abrió la sesión entre la búsqueda y la inserción: se usa la suya.
+        return new StartSessionResult.AlreadyOpen(openSessionId(courseId).orElseThrow(() ->
+                new IllegalStateException("El curso " + courseId + " tenía una sesión abierta que ya no está")));
     }
 
     // Una sesión olvidada que ya venció se guarda como cerrada (en el instante en que venció) para
-    // que no se reabra; vacío = hay que abrir una nueva.
+    // que no se reabra y libere el curso; vacío = hay que abrir una nueva.
     private Optional<ClassSession> closeIfExpired(ClassSession session) {
-        final Duration maxDuration = properties.session().maxDuration();
-        if (session.isOpenAt(clock.instant(), maxDuration)) {
+        if (sessionPolicy.isOpen(session, clock.instant())) {
             return Optional.of(session);
         }
-        sessionRepository.save(session.close(clock.instant(), maxDuration));
+        sessionRepository.save(sessionPolicy.close(session, clock.instant()));
         return Optional.empty();
     }
 }

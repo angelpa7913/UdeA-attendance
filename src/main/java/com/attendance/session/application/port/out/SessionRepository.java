@@ -16,8 +16,8 @@ import com.attendance.session.domain.ClassSession;
  *   <li>{@code ClassSession save(ClassSession s)} (devuelve con id)</li>
  *   <li>{@code Optional<ClassSession> findById(long id)}</li>
  *   <li>{@code Optional<ClassSession> findOpenByCourse(long courseId)}</li>
- *   <li>{@code void lockCourse(long courseId)}: dentro de una transacción, hace esperar a cualquier otra
- *       apertura de sesión del mismo curso hasta que esta termine.</li>
+ *   <li>{@code Optional<ClassSession> saveNewOpen(ClassSession s)}: vacío si el curso ya tenía una
+ *       sesión abierta (la base lo garantiza aunque dos peticiones lleguen a la vez).</li>
  * </ul>
  *
  * <h2>Depende de</h2>
@@ -34,8 +34,8 @@ public interface SessionRepository {
     Optional<ClassSession> findOpenByCourse(long courseId);
 
     /**
-     * Serializa la apertura de sesiones de un curso: bloquea hasta el fin de la transacción, de modo que
-     * dos peticiones simultáneas no puedan abrir dos sesiones. Exige una transacción activa.
+     * Guarda una sesión nueva y abierta. Vacío si el curso ya tiene otra abierta: la base lo impide con
+     * una restricción única, así dos peticiones simultáneas no pueden abrir dos sesiones.
      */
-    void lockCourse(long courseId);
+    Optional<ClassSession> saveNewOpen(ClassSession session);
 }

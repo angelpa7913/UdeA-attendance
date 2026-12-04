@@ -19,6 +19,8 @@ import jakarta.persistence.Table;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>Campos: {@code id}, {@code courseId}, {@code instructorEmail}, {@code secret}, {@code openedAt}, {@code closedAt} (nullable).</li>
+ *   <li>{@code openCourseId}: copia de {@code courseId} mientras la sesión está abierta, {@code null} al
+ *       cerrarla. Tiene una restricción única ({@code V7}): una sola sesión abierta por curso.</li>
  * </ul>
  *
  * <h2>Depende de</h2>
@@ -49,6 +51,10 @@ public class SessionJpaEntity {
     @Column(name = "closed_at")
     private Instant closedAt;
 
+    // Se deriva de closedAt; no tiene getter porque el dominio no lo necesita.
+    @Column(name = "open_course_id")
+    private Long openCourseId;
+
     protected SessionJpaEntity() {
     }
 
@@ -60,6 +66,7 @@ public class SessionJpaEntity {
         this.secret = secret;
         this.openedAt = openedAt;
         this.closedAt = closedAt;
+        this.openCourseId = closedAt == null ? courseId : null;
     }
 
     public Long getId() {

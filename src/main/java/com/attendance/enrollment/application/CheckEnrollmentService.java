@@ -5,7 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 import com.attendance.enrollment.api.CheckEnrollmentUseCase;
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 import com.attendance.shared.domain.EmailAddress;
 
 /**
@@ -23,20 +23,20 @@ import com.attendance.shared.domain.EmailAddress;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code EnrollmentRepository} (port.out)</li>
+ *   <li>{@code EnrollmentQueries} (port.out)</li>
  * </ul>
  */
 @Service
 public class CheckEnrollmentService implements CheckEnrollmentUseCase {
 
-    private final EnrollmentRepository enrollmentRepository;
+    private final EnrollmentQueries enrollmentQueries;
 
-    public CheckEnrollmentService(EnrollmentRepository enrollmentRepository) {
-        this.enrollmentRepository = enrollmentRepository;
+    public CheckEnrollmentService(EnrollmentQueries enrollmentQueries) {
+        this.enrollmentQueries = enrollmentQueries;
     }
 
     @Override
     public Optional<Long> findParticipantId(String email, long courseId) {
-        return enrollmentRepository.findParticipantIdEnrolled(EmailAddress.normalize(email), courseId);
+        return enrollmentQueries.findParticipantIdEnrolled(EmailAddress.normalize(email), courseId);
     }
 }

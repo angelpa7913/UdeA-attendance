@@ -16,7 +16,8 @@ import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.domain.ClassSession;
 import com.attendance.session.domain.QrToken;
 import com.attendance.session.infrastructure.crypto.HmacTokenSigner;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.QrPolicy;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -31,9 +32,8 @@ class SessionServicesTest {
     private static final Instant NOW = Instant.ofEpochSecond(1_000_000);
     private static final int MAX_MINUTES = 240;
     private static final int WINDOW_SECONDS = 20;
-    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(WINDOW_SECONDS, 1, 120, 480), List.of(),
-            new AttendanceProperties.Session(MAX_MINUTES), ZoneOffset.UTC);
+    private static final SessionPolicy SESSION_POLICY = new SessionPolicy(Duration.ofMinutes(MAX_MINUTES));
+    private static final QrPolicy QR_POLICY = new QrPolicy(WINDOW_SECONDS, 1);
     private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
 
     private final SingleSession repository = new SingleSession();
@@ -42,20 +42,20 @@ class SessionServicesTest {
     @Test
     void ownerClosesSessionAtCurrentInstant() {
         repository.stored = openedAt(NOW.minusSeconds(60));
-        assertThat(new CloseSessionService(repository, PROPERTIES, CLOCK).close(SESSION_ID, OWNER)).isTrue();
+        assertThat(new CloseSessionService(repository, SESSION_POLICY, CLOCK).close(SESSION_ID, OWNER)).isTrue();
         assertThat(repository.stored.closedAt()).contains(NOW);
     }
 
     @Test
     void otherInstructorCannotCloseTheSession() {
         repository.stored = openedAt(NOW.minusSeconds(60));
-        assertThat(new CloseSessionService(repository, PROPERTIES, CLOCK).close(SESSION_ID, "otra@x.com")).isFalse();
+        assertThat(new CloseSessionService(repository, SESSION_POLICY, CLOCK).close(SESSION_ID, "otra@x.com")).isFalse();
         assertThat(repository.stored.isOpen()).isTrue();
     }
 
     @Test
     void closingUnknownSessionReturnsFalse() {
-        assertThat(new CloseSessionService(repository, PROPERTIES, CLOCK).close(SESSION_ID, OWNER)).isFalse();
+        assertThat(new CloseSessionService(repository, SESSION_POLICY, CLOCK).close(SESSION_ID, OWNER)).isFalse();
     }
 
     @Test
@@ -86,7 +86,7 @@ class SessionServicesTest {
     }
 
     private GetCurrentTokenService tokenService() {
-        return new GetCurrentTokenService(repository, signer, PROPERTIES, CLOCK);
+        return new GetCurrentTokenService(repository, signer, SESSION_POLICY, QR_POLICY, CLOCK);
     }
 
     private static ClassSession openedAt(Instant openedAt) {
@@ -114,8 +114,8 @@ class SessionServicesTest {
         }
 
         @Override
-        public void lockCourse(long courseId) {
-            // Sin concurrencia en esta prueba.
+        public Optional<ClassSession> saveNewOpen(ClassSession session) {
+            return Optional.of(save(session));
         }
     }
 }

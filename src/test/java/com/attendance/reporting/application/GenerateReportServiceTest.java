@@ -18,7 +18,7 @@ import com.attendance.reporting.api.ReportSession;
 import com.attendance.reporting.application.port.out.ReportDataSource;
 import com.attendance.reporting.application.port.out.ReportExporter;
 import com.attendance.reporting.application.port.out.ReportRow;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.shared.domain.Institution;
 
 /**
  * <h2>Propósito</h2>
@@ -99,10 +99,8 @@ class GenerateReportServiceTest {
 
     private static GenerateReportService service(List<ReportRow> rows, List<ReportExporter> exporters, Instant now,
             ZoneId timeZone) {
-        final AttendanceProperties properties = new AttendanceProperties("Institución de prueba", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
-                new AttendanceProperties.Session(240), timeZone);
-        return new GenerateReportService(exporters, new OwnedSessionDataSource(rows), properties,
+        return new GenerateReportService(exporters, new OwnedSessionDataSource(rows),
+                new Institution("Institución de prueba", timeZone),
                 Clock.fixed(now, ZoneOffset.UTC));
     }
 

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -22,7 +23,7 @@ import com.attendance.attendance.domain.AttendanceRecord;
 import com.attendance.enrollment.api.CheckEnrollmentUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.attendance.domain.CheckInPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -54,15 +55,13 @@ class RegisterAttendanceServiceTest {
     private static final long PARTICIPANT_ID = 3L;
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final int LOGIN_GRACE_SECONDS = 120;
-    private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS, 480), List.of(),
-            new AttendanceProperties.Session(240), ZoneOffset.UTC);
+    private static final CheckInPolicy CHECK_IN_POLICY = new CheckInPolicy(Duration.ofSeconds(LOGIN_GRACE_SECONDS));
 
     private final ValidateTokenUseCase validateToken = mock(ValidateTokenUseCase.class);
     private final CheckEnrollmentUseCase checkEnrollment = mock(CheckEnrollmentUseCase.class);
     private final AttendanceRepository repository = mock(AttendanceRepository.class);
     private final RegisterAttendanceService service = new RegisterAttendanceService(validateToken, checkEnrollment,
-            repository, PROPERTIES, Clock.fixed(NOW, ZoneOffset.UTC));
+            repository, CHECK_IN_POLICY, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void returnsInvalidTokenWhenValidationFails() {

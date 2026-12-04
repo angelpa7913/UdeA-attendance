@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.attendance.session.api.CloseSessionUseCase;
 import com.attendance.session.application.port.out.SessionRepository;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -35,12 +35,12 @@ public class CloseSessionService implements CloseSessionUseCase {
     private static final Logger LOG = LoggerFactory.getLogger(CloseSessionService.class);
 
     private final SessionRepository sessionRepository;
-    private final AttendanceProperties properties;
+    private final SessionPolicy sessionPolicy;
     private final Clock clock;
 
-    public CloseSessionService(SessionRepository sessionRepository, AttendanceProperties properties, Clock clock) {
+    public CloseSessionService(SessionRepository sessionRepository, SessionPolicy sessionPolicy, Clock clock) {
         this.sessionRepository = sessionRepository;
-        this.properties = properties;
+        this.sessionPolicy = sessionPolicy;
         this.clock = clock;
     }
 
@@ -50,8 +50,7 @@ public class CloseSessionService implements CloseSessionUseCase {
                 // SECURITY: solo el dueño de la sesión puede cerrarla.
                 .filter(session -> session.isOwnedBy(instructorEmail))
                 // Si ya había vencido, queda cerrada en el instante del vencimiento, no en el de ahora.
-                .map(session -> sessionRepository.save(
-                        session.close(clock.instant(), properties.session().maxDuration())))
+                .map(session -> sessionRepository.save(sessionPolicy.close(session, clock.instant())))
                 .isPresent();
         if (closed) {
             LOG.info("Sesión {} cerrada", sessionId);

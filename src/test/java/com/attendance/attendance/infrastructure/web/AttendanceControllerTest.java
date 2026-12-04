@@ -12,23 +12,21 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.attendance.attendance.api.CheckInPreparation;
+import com.attendance.attendance.api.PrepareCheckInUseCase;
 import com.attendance.attendance.api.RegisterAttendanceUseCase;
 import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.identity.api.CurrentUser;
@@ -37,8 +35,6 @@ import com.attendance.identity.api.Role;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
 import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
-import com.attendance.session.api.ValidateTokenUseCase;
-import com.attendance.session.api.ValidatedSession;
 import com.attendance.shared.config.AttendanceProperties;
 
 /**
@@ -56,7 +52,7 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.session.max-duration-minutes=240"
 })
 @EnableConfigurationProperties(AttendanceProperties.class)
-@Import({SecurityConfig.class, LoginFailureHandler.class, AttendanceControllerTest.FixedClock.class})
+@Import({SecurityConfig.class, LoginFailureHandler.class})
 class AttendanceControllerTest {
 
     private static final String TOKEN = "1.50.firma";
@@ -74,7 +70,7 @@ class AttendanceControllerTest {
     private RegisterAttendanceUseCase registerAttendance;
 
     @MockitoBean
-    private ValidateTokenUseCase validateToken;
+    private PrepareCheckInUseCase prepareCheckIn;
 
     @MockitoBean
     private DomainRestrictedOidcUserService oidcUserService;
@@ -85,7 +81,7 @@ class AttendanceControllerTest {
     @Test
     void anonymousScanWithValidTokenKeepsPendingCheckInAndGoesToConfirm() throws Exception {
         given(getCurrentUser.currentUser()).willReturn(Optional.empty());
-        given(validateToken.validate(TOKEN)).willReturn(Optional.of(new ValidatedSession(1L, 9L, true)));
+        given(prepareCheckIn.prepare(TOKEN)).willReturn(new CheckInPreparation.Ready(NOW));
 
         mvc.perform(get("/attend").param("t", TOKEN))
                 .andExpect(status().is3xxRedirection())
@@ -97,7 +93,8 @@ class AttendanceControllerTest {
     @Test
     void anonymousScanWithInvalidTokenShowsErrorWithoutLogin() throws Exception {
         given(getCurrentUser.currentUser()).willReturn(Optional.empty());
-        given(validateToken.validate(TOKEN)).willReturn(Optional.empty());
+        given(prepareCheckIn.prepare(TOKEN))
+                .willReturn(new CheckInPreparation.Rejected(new RegistrationResult.InvalidToken()));
 
         mvc.perform(get("/attend").param("t", TOKEN))
                 .andExpect(status().isOk())
@@ -164,7 +161,7 @@ class AttendanceControllerTest {
     void loggedInScanAlsoAsksForConfirmation() throws Exception {
         // SECURITY: el GET nunca registra, ni siquiera con sesión iniciada.
         given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
-        given(validateToken.validate(TOKEN)).willReturn(Optional.of(new ValidatedSession(1L, 9L, true)));
+        given(prepareCheckIn.prepare(TOKEN)).willReturn(new CheckInPreparation.Ready(NOW));
 
         mvc.perform(get("/attend").param("t", TOKEN).with(oidcLogin()))
                 .andExpect(redirectedUrl("/attend/confirm"));
@@ -179,14 +176,5 @@ class AttendanceControllerTest {
 
     private static CurrentUser participant() {
         return new CurrentUser("subject-1", EMAIL, "Ana Prueba", Role.PARTICIPANT);
-    }
-
-    @TestConfiguration
-    static class FixedClock {
-
-        @Bean
-        Clock clock() {
-            return Clock.fixed(NOW, ZoneOffset.UTC);
-        }
     }
 }

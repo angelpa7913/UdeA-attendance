@@ -3,7 +3,7 @@ package com.attendance.enrollment.application;
 import org.springframework.stereotype.Service;
 
 import com.attendance.enrollment.api.CheckInstructorUseCase;
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 import com.attendance.shared.domain.EmailAddress;
 
 /**
@@ -12,20 +12,25 @@ import com.attendance.shared.domain.EmailAddress;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code EnrollmentRepository} (port.out)</li>
+ *   <li>{@code EnrollmentQueries} (port.out)</li>
  * </ul>
  */
 @Service
 public class CheckInstructorService implements CheckInstructorUseCase {
 
-    private final EnrollmentRepository enrollmentRepository;
+    private final EnrollmentQueries enrollmentQueries;
 
-    public CheckInstructorService(EnrollmentRepository enrollmentRepository) {
-        this.enrollmentRepository = enrollmentRepository;
+    public CheckInstructorService(EnrollmentQueries enrollmentQueries) {
+        this.enrollmentQueries = enrollmentQueries;
     }
 
     @Override
     public boolean hasCourses(String instructorEmail) {
-        return enrollmentRepository.hasCourses(EmailAddress.normalize(instructorEmail));
+        return enrollmentQueries.hasCourses(EmailAddress.normalize(instructorEmail));
+    }
+
+    @Override
+    public boolean teaches(String instructorEmail, long courseId) {
+        return enrollmentQueries.isInstructorOf(EmailAddress.normalize(instructorEmail), courseId);
     }
 }

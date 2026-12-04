@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.attendance.identity.api.CurrentUser;
-import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.reporting.api.DescribeReportUseCase;
 import com.attendance.reporting.api.GenerateReportUseCase;
 import com.attendance.reporting.api.GeneratedReport;
@@ -39,7 +38,7 @@ import com.attendance.shared.config.AttendanceProperties;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
+ *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
  *   <li>api de reporting</li>
  * </ul>
  */
@@ -49,22 +48,21 @@ public class ReportController {
     private static final String REPORT_PATH = "/instructor/sessions/{id}/report";
     private static final String REPORT_VIEW = "instructor/report";
 
-    private final GetCurrentUserUseCase getCurrentUser;
     private final DescribeReportUseCase describeReport;
     private final GenerateReportUseCase generateReport;
     private final ZoneId timeZone;
 
-    public ReportController(GetCurrentUserUseCase getCurrentUser, DescribeReportUseCase describeReport,
+    public ReportController(DescribeReportUseCase describeReport,
             GenerateReportUseCase generateReport, AttendanceProperties properties) {
-        this.getCurrentUser = getCurrentUser;
         this.describeReport = describeReport;
         this.generateReport = generateReport;
         this.timeZone = properties.timeZone();
     }
 
     @GetMapping(REPORT_PATH)
-    public String report(@PathVariable long id, Model model) {
-        final ReportSession session = describeReport.describe(id, currentEmail())
+    public String report(@PathVariable long id, CurrentUser user, Model model) {
+        // SECURITY: el correo del instructor sale del usuario autenticado, nunca de la URL.
+        final ReportSession session = describeReport.describe(id, user.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("reportSession", session);
         model.addAttribute("openedAt", session.openedAt().atZone(timeZone));
@@ -73,19 +71,14 @@ public class ReportController {
     }
 
     @GetMapping(REPORT_PATH + "/download")
-    public ResponseEntity<byte[]> download(@PathVariable long id, @RequestParam ReportFormat format) {
-        final GeneratedReport report = generateReport.generate(id, format, currentEmail())
+    public ResponseEntity<byte[]> download(@PathVariable long id, @RequestParam ReportFormat format,
+            CurrentUser user) {
+        final GeneratedReport report = generateReport.generate(id, format, user.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(report.contentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(report.fileName()).build().toString())
                 .body(report.content());
-    }
-
-    // SECURITY: el correo del instructor sale del usuario autenticado, nunca de la URL.
-    private String currentEmail() {
-        return getCurrentUser.currentUser().map(CurrentUser::email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

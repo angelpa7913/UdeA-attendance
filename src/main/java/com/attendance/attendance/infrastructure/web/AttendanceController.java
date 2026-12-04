@@ -1,22 +1,19 @@
 package com.attendance.attendance.infrastructure.web;
 
-import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneId;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.attendance.attendance.api.CheckInPreparation;
+import com.attendance.attendance.api.PrepareCheckInUseCase;
 import com.attendance.attendance.api.RegisterAttendanceUseCase;
 import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.identity.api.CurrentUser;
-import com.attendance.identity.api.GetCurrentUserUseCase;
-import com.attendance.session.api.ValidateTokenUseCase;
-import com.attendance.session.api.ValidatedSession;
 import com.attendance.shared.config.AttendanceProperties;
 
 import jakarta.servlet.http.HttpSession;
@@ -45,9 +42,8 @@ import jakarta.servlet.http.HttpSession;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
- *   <li>{@code session.api.ValidateTokenUseCase}</li>
- *   <li>api de attendance</li>
+ *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
+ *   <li>api de attendance ({@code PrepareCheckInUseCase}, {@code RegisterAttendanceUseCase})</li>
  * </ul>
  */
 @Controller
@@ -61,58 +57,54 @@ public class AttendanceController {
     private static final String REDIRECT_HOME = "redirect:/";
     private static final String PENDING_CHECK_IN = PendingCheckIn.class.getName();
 
-    private final GetCurrentUserUseCase getCurrentUser;
+    private final PrepareCheckInUseCase prepareCheckIn;
     private final RegisterAttendanceUseCase registerAttendance;
-    private final ValidateTokenUseCase validateToken;
     private final ZoneId timeZone;
-    private final Clock clock;
 
-    public AttendanceController(GetCurrentUserUseCase getCurrentUser, RegisterAttendanceUseCase registerAttendance,
-            ValidateTokenUseCase validateToken, AttendanceProperties properties, Clock clock) {
-        this.getCurrentUser = getCurrentUser;
+    public AttendanceController(PrepareCheckInUseCase prepareCheckIn, RegisterAttendanceUseCase registerAttendance,
+            AttendanceProperties properties) {
+        this.prepareCheckIn = prepareCheckIn;
         this.registerAttendance = registerAttendance;
-        this.validateToken = validateToken;
         this.timeZone = properties.timeZone();
-        this.clock = clock;
     }
 
     // Ruta pública: valida ya (el QR vence en segundos) y deja un check-in pendiente que se confirma
     // con el botón, después del login si la persona no tenía sesión.
     @GetMapping(ATTEND_PATH)
     public String attend(@RequestParam("t") String token, HttpSession httpSession, Model model) {
-        final ValidatedSession validated = validateToken.validate(token).orElse(null);
-        if (validated == null) {
-            return showResult(new RegistrationResult.InvalidToken(), model);
-        }
-        if (!validated.open()) {
-            return showResult(new RegistrationResult.SessionClosed(), model);
-        }
-        httpSession.setAttribute(PENDING_CHECK_IN, new PendingCheckIn(token, clock.instant()));
-        return REDIRECT_TO_CONFIRM;
+        return switch (prepareCheckIn.prepare(token)) {
+            case CheckInPreparation.Ready ready -> holdPending(token, ready.scannedAt(), httpSession);
+            case CheckInPreparation.Rejected rejected -> showResult(rejected.reason(), model);
+        };
     }
 
     // Ruta protegida: Spring Security manda al login y vuelve aquí después. Solo muestra el botón.
     @GetMapping(CONFIRM_PATH)
-    public String confirmation(HttpSession httpSession, Model model) {
+    public String confirmation(HttpSession httpSession, CurrentUser user, Model model) {
         if (!(httpSession.getAttribute(PENDING_CHECK_IN) instanceof PendingCheckIn)) {
             return REDIRECT_HOME;
         }
-        model.addAttribute("currentUser", currentUser());
+        model.addAttribute("currentUser", user);
         return CONFIRM_VIEW;
     }
 
     // SECURITY: el instante del escaneo lo fijó el servidor y vive en la sesión HTTP (lado servidor);
     // el cliente no puede alterarlo. Spring Security conserva los atributos al cambiar el id de sesión.
     @PostMapping(CONFIRM_PATH)
-    public String confirm(HttpSession httpSession, Model model) {
+    public String confirm(HttpSession httpSession, CurrentUser user, Model model) {
         final Object pending = httpSession.getAttribute(PENDING_CHECK_IN);
         // SECURITY: un check-in pendiente se usa una sola vez.
         httpSession.removeAttribute(PENDING_CHECK_IN);
         if (!(pending instanceof PendingCheckIn checkIn)) {
             return REDIRECT_HOME;
         }
-        final String email = currentUser().email();
-        return showResult(registerAttendance.register(checkIn.token(), email, checkIn.scannedAt()), model);
+        return showResult(registerAttendance.register(checkIn.token(), user.email(), checkIn.scannedAt()), model);
+    }
+
+    // SECURITY: el instante del escaneo vive en la sesión HTTP (lado servidor); el cliente no puede alterarlo.
+    private static String holdPending(String token, Instant scannedAt, HttpSession httpSession) {
+        httpSession.setAttribute(PENDING_CHECK_IN, new PendingCheckIn(token, scannedAt));
+        return REDIRECT_TO_CONFIRM;
     }
 
     private String showResult(RegistrationResult result, Model model) {
@@ -132,9 +124,5 @@ public class AttendanceController {
             case RegistrationResult.NotEnrolled notEnrolled -> "not-enrolled";
             case RegistrationResult.AlreadyRegistered already -> "already";
         };
-    }
-
-    private CurrentUser currentUser() {
-        return getCurrentUser.currentUser().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

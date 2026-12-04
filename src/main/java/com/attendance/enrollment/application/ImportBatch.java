@@ -7,7 +7,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentImportRepository;
 import com.attendance.enrollment.application.port.out.EnrollmentRow;
 import com.attendance.enrollment.domain.Course;
 import com.attendance.enrollment.domain.Enrollment;
@@ -31,12 +31,12 @@ import com.attendance.shared.domain.EmailAddress;
  */
 final class ImportBatch {
 
-    private final EnrollmentRepository repository;
+    private final EnrollmentImportRepository repository;
     private final String instructorEmail;
     private final Map<CourseKey, Course> courses;
     private final Map<String, Participant> participants;
 
-    private ImportBatch(EnrollmentRepository repository, String instructorEmail, Map<CourseKey, Course> courses,
+    private ImportBatch(EnrollmentImportRepository repository, String instructorEmail, Map<CourseKey, Course> courses,
             Map<String, Participant> participants) {
         this.repository = repository;
         this.instructorEmail = instructorEmail;
@@ -44,7 +44,7 @@ final class ImportBatch {
         this.participants = participants;
     }
 
-    static ImportBatch load(EnrollmentRepository repository, List<EnrollmentRow> validRows, String instructorEmail) {
+    static ImportBatch load(EnrollmentImportRepository repository, List<EnrollmentRow> validRows, String instructorEmail) {
         final List<String> codes = validRows.stream().map(row -> row.courseCode().strip()).distinct().toList();
         final List<String> emails = validRows.stream().map(row -> EmailAddress.normalize(row.participantEmail()))
                 .distinct().toList();

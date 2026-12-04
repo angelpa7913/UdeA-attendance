@@ -18,14 +18,13 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.attendance.identity.api.CurrentUser;
-import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.session.api.CloseSessionUseCase;
 import com.attendance.session.api.CurrentToken;
 import com.attendance.session.api.GetCurrentTokenUseCase;
 import com.attendance.session.api.StartSessionResult;
 import com.attendance.session.api.StartSessionUseCase;
+import com.attendance.session.domain.QrPolicy;
 import com.attendance.session.infrastructure.qr.QrImageRenderer;
-import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -61,27 +60,25 @@ public class SessionController {
     private static final String ATTEND_PATH = "/attend";
     private static final String TOKEN_PARAM = "t";
 
-    private final GetCurrentUserUseCase getCurrentUser;
     private final StartSessionUseCase startSession;
     private final GetCurrentTokenUseCase getCurrentToken;
     private final CloseSessionUseCase closeSession;
     private final QrImageRenderer qrImageRenderer;
-    private final AttendanceProperties properties;
+    private final QrPolicy qrPolicy;
 
-    public SessionController(GetCurrentUserUseCase getCurrentUser, StartSessionUseCase startSession,
+    public SessionController(StartSessionUseCase startSession,
             GetCurrentTokenUseCase getCurrentToken, CloseSessionUseCase closeSession,
-            QrImageRenderer qrImageRenderer, AttendanceProperties properties) {
-        this.getCurrentUser = getCurrentUser;
+            QrImageRenderer qrImageRenderer, QrPolicy qrPolicy) {
         this.startSession = startSession;
         this.getCurrentToken = getCurrentToken;
         this.closeSession = closeSession;
         this.qrImageRenderer = qrImageRenderer;
-        this.properties = properties;
+        this.qrPolicy = qrPolicy;
     }
 
     @PostMapping(SESSIONS_PATH)
-    public String start(@RequestParam long courseId) {
-        final StartSessionResult result = startSession.start(courseId, instructorEmail());
+    public String start(@RequestParam long courseId, CurrentUser user) {
+        final StartSessionResult result = startSession.start(courseId, user.email());
         return switch (result) {
             case StartSessionResult.Started started -> REDIRECT_TO_SESSIONS + started.sessionId();
             case StartSessionResult.AlreadyOpen open -> REDIRECT_TO_SESSIONS + open.sessionId();
@@ -90,44 +87,39 @@ public class SessionController {
     }
 
     @GetMapping(SESSION_PATH)
-    public String projection(@PathVariable long id, Model model) {
-        requireToken(id);
+    public String projection(@PathVariable long id, CurrentUser user, Model model) {
+        requireToken(id, user);
         model.addAttribute("sessionId", id);
-        model.addAttribute("windowSeconds", properties.qr().windowSeconds());
+        model.addAttribute("windowSeconds", qrPolicy.windowSeconds());
         return SESSION_VIEW;
     }
 
     @GetMapping(value = SESSION_PATH + "/qr.png", produces = MediaType.IMAGE_PNG_VALUE)
-    public ResponseEntity<byte[]> qr(@PathVariable long id) {
+    public ResponseEntity<byte[]> qr(@PathVariable long id, CurrentUser user) {
         final String url = ServletUriComponentsBuilder.fromCurrentContextPath().path(ATTEND_PATH)
-                .queryParam(TOKEN_PARAM, requireToken(id).value()).toUriString();
+                .queryParam(TOKEN_PARAM, requireToken(id, user).value()).toUriString();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(qrImageRenderer.render(url));
     }
 
     @GetMapping(SESSION_PATH + "/token-info")
     @ResponseBody
-    public ResponseEntity<Map<String, Instant>> tokenInfo(@PathVariable long id) {
+    public ResponseEntity<Map<String, Instant>> tokenInfo(@PathVariable long id, CurrentUser user) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(Map.of("expiresAt", requireToken(id).expiresAt()));
+                .body(Map.of("expiresAt", requireToken(id, user).expiresAt()));
     }
 
     @PostMapping(SESSION_PATH + "/close")
-    public String close(@PathVariable long id) {
-        if (!closeSession.close(id, instructorEmail())) {
+    public String close(@PathVariable long id, CurrentUser user) {
+        if (!closeSession.close(id, user.email())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         return REDIRECT_TO_SESSIONS + id + REPORT_SUFFIX;
     }
 
-    private CurrentToken requireToken(long sessionId) {
-        return getCurrentToken.currentToken(sessionId, instructorEmail())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    }
-
     // SECURITY: el correo del instructor sale del usuario autenticado, nunca de la URL.
-    private String instructorEmail() {
-        return getCurrentUser.currentUser().map(CurrentUser::email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    private CurrentToken requireToken(long sessionId, CurrentUser user) {
+        return getCurrentToken.currentToken(sessionId, user.email())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 }

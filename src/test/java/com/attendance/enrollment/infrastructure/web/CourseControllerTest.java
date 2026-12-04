@@ -92,6 +92,14 @@ class CourseControllerTest {
     }
 
     @Test
+    void missingCurrentUserIsUnauthorized() throws Exception {
+        // CurrentUserArgumentResolver: sin usuario en una ruta protegida solo puede ser un error.
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+        mvc.perform(get("/instructor/courses").with(instructor())).andExpect(status().isUnauthorized());
+        verifyNoInteractions(listInstructorCourses);
+    }
+
+    @Test
     void instructorSeesCourses() throws Exception {
         given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.INSTRUCTOR)));
         given(listInstructorCourses.coursesOf("profe@example.com")).willReturn(List.of());

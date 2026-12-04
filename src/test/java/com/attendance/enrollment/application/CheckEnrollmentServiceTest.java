@@ -8,7 +8,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 
 /**
  * <h2>Propósito</h2>
@@ -26,12 +26,12 @@ import com.attendance.enrollment.application.port.out.EnrollmentRepository;
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code CheckEnrollmentService}</li>
- *   <li>{@code EnrollmentRepository} en memoria o mock</li>
+ *   <li>{@code EnrollmentQueries} en memoria o mock</li>
  * </ul>
  */
 class CheckEnrollmentServiceTest {
 
-    private final EnrollmentRepository repository = mock(EnrollmentRepository.class);
+    private final EnrollmentQueries repository = mock(EnrollmentQueries.class);
     private final CheckEnrollmentService service = new CheckEnrollmentService(repository);
 
     @Test

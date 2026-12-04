@@ -152,6 +152,22 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
+        <!-- Prueba de punta a punta sobre PostgreSQL real (perfil Maven "it", necesita Docker) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <profiles>
@@ -170,6 +186,28 @@
                     <scope>runtime</scope>
                 </dependency>
             </dependencies>
+        </profile>
+        <!-- Pruebas de integración contra PostgreSQL (Testcontainers): mvn verify -Pit
+             Necesita Docker. Corre las clases *IT con Failsafe; sin el perfil, mvn verify no usa Docker.
+             Correrlo antes de cada despliegue. -->
+        <profile>
+            <id>it</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
         </profile>
     </profiles>
 

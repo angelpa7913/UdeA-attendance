@@ -18,7 +18,8 @@ import com.attendance.session.application.port.out.TokenSigner;
 import com.attendance.session.domain.ClassSession;
 import com.attendance.session.domain.QrToken;
 import com.attendance.session.infrastructure.crypto.HmacTokenSigner;
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.domain.QrPolicy;
+import com.attendance.session.domain.SessionPolicy;
 
 /**
  * <h2>Propósito</h2>
@@ -57,10 +58,8 @@ class ValidateTokenServiceTest {
     @BeforeEach
     void setUp() {
         stored = session(null);
-        final AttendanceProperties properties = new AttendanceProperties("Institución", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
-                new AttendanceProperties.Session(MAX_DURATION_MINUTES), ZoneOffset.UTC);
-        service = new ValidateTokenService(new SingleSessionRepository(), signer, properties,
+        service = new ValidateTokenService(new SingleSessionRepository(), signer,
+                new SessionPolicy(Duration.ofMinutes(MAX_DURATION_MINUTES)), new QrPolicy(20, 1),
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
@@ -158,8 +157,8 @@ class ValidateTokenServiceTest {
         }
 
         @Override
-        public void lockCourse(long courseId) {
-            // Sin concurrencia en esta prueba.
+        public Optional<ClassSession> saveNewOpen(ClassSession session) {
+            return Optional.of(save(session));
         }
     }
 }

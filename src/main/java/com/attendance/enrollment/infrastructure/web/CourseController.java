@@ -6,21 +6,18 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.attendance.enrollment.api.ImportEnrollmentsUseCase;
 import com.attendance.enrollment.api.ImportSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
 import com.attendance.identity.api.CurrentUser;
-import com.attendance.identity.api.GetCurrentUserUseCase;
 
 /**
  * <h2>Propósito</h2>
@@ -39,7 +36,7 @@ import com.attendance.identity.api.GetCurrentUserUseCase;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
+ *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
  *   <li>api de enrollment</li>
  * </ul>
  */
@@ -54,29 +51,26 @@ public class CourseController {
     private static final String CONCURRENT_IMPORT =
             "Otra importación modificó estos mismos datos al mismo tiempo. No se guardó nada: intenta de nuevo.";
 
-    private final GetCurrentUserUseCase getCurrentUser;
     private final ListInstructorCoursesUseCase listInstructorCourses;
     private final ImportEnrollmentsUseCase importEnrollments;
 
-    public CourseController(GetCurrentUserUseCase getCurrentUser,
-            ListInstructorCoursesUseCase listInstructorCourses, ImportEnrollmentsUseCase importEnrollments) {
-        this.getCurrentUser = getCurrentUser;
+    public CourseController(ListInstructorCoursesUseCase listInstructorCourses,
+            ImportEnrollmentsUseCase importEnrollments) {
         this.listInstructorCourses = listInstructorCourses;
         this.importEnrollments = importEnrollments;
     }
 
     @GetMapping(COURSES_PATH)
-    public String courses(Model model) {
-        model.addAttribute("courses", listInstructorCourses.coursesOf(currentInstructor().email()));
+    public String courses(CurrentUser user, Model model) {
+        model.addAttribute("courses", listInstructorCourses.coursesOf(user.email()));
         return COURSES_VIEW;
     }
 
     @PostMapping(COURSES_PATH + "/import")
-    public String importFile(@RequestParam("file") MultipartFile file, RedirectAttributes attributes)
-            throws IOException {
+    public String importFile(@RequestParam("file") MultipartFile file, CurrentUser user,
+            RedirectAttributes attributes) throws IOException {
         // SECURITY: el correo del instructor sale del usuario autenticado, nunca de un parámetro.
-        final String instructorEmail = currentInstructor().email();
-        attributes.addFlashAttribute("importSummary", importFrom(file, instructorEmail));
+        attributes.addFlashAttribute("importSummary", importFrom(file, user.email()));
         return REDIRECT_TO_COURSES;
     }
 
@@ -87,11 +81,5 @@ public class CourseController {
             LOG.warn("Importación revertida: chocó con otra importación simultánea", e);
             return new ImportSummary(0, 0, List.of(CONCURRENT_IMPORT));
         }
-    }
-
-    // SECURITY: el rol de instructor lo exige SecurityConfig para /instructor/**. La ruta exige
-    // autenticación, así que sin usuario solo puede ser un error: 401.
-    private CurrentUser currentInstructor() {
-        return getCurrentUser.currentUser().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

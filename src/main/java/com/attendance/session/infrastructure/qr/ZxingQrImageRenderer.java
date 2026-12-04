@@ -5,7 +5,7 @@ import java.io.IOException;
 
 import org.springframework.stereotype.Component;
 
-import com.attendance.shared.config.AttendanceProperties;
+import com.attendance.session.infrastructure.config.QrProperties;
 
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.WriterException;
@@ -41,8 +41,8 @@ public class ZxingQrImageRenderer implements QrImageRenderer {
 
     private final int size;
 
-    public ZxingQrImageRenderer(AttendanceProperties properties) {
-        this.size = properties.qr().imageSize();
+    public ZxingQrImageRenderer(QrProperties properties) {
+        this.size = properties.imageSize();
     }
 
     @Override

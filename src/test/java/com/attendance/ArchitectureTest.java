@@ -53,6 +53,14 @@ class ArchitectureTest {
             .that().resideInAPackage(APPLICATION)
             .should().dependOnClassesThat().resideInAPackage(INFRASTRUCTURE);
 
+    // La configuración de Spring se traduce a valores de dominio en infrastructure/config (o en
+    // shared.config para lo transversal); application recibe esos valores, nunca el record de Spring.
+    @ArchTest
+    static final ArchRule applicationDoesNotDependOnConfiguration = noClasses()
+            .that().resideInAPackage(APPLICATION)
+            .should().dependOnClassesThat().resideInAnyPackage("com.attendance.shared.config..",
+                    "com.attendance..infrastructure.config..");
+
     @ArchTest
     static final ArchRule controllersDoNotUseRepositories = noClasses()
             .that().resideInAPackage("com.attendance..infrastructure.web..")

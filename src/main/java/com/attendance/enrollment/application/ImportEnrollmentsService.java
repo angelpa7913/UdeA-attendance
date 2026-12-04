@@ -15,11 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.attendance.enrollment.api.ImportEnrollmentsUseCase;
 import com.attendance.enrollment.api.ImportSummary;
-import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.enrollment.application.port.out.EnrollmentImportRepository;
 import com.attendance.enrollment.application.port.out.EnrollmentRow;
 import com.attendance.enrollment.application.port.out.EnrollmentSource;
 import com.attendance.enrollment.domain.Enrollment;
-import com.attendance.shared.config.AttendanceProperties;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
 /**
@@ -40,7 +39,7 @@ import com.attendance.shared.domain.EmailDomainPolicy;
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code EnrollmentSource}, {@code EnrollmentRepository} (port.out)</li>
+ *   <li>{@code EnrollmentSource}, {@code EnrollmentImportRepository} (port.out)</li>
  *   <li>{@code AttendanceProperties}, {@code EmailDomainPolicy} (shared)</li>
  * </ul>
  */
@@ -50,14 +49,14 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
     private static final Logger LOG = LoggerFactory.getLogger(ImportEnrollmentsService.class);
 
     private final List<EnrollmentSource> sources;
-    private final EnrollmentRepository enrollmentRepository;
+    private final EnrollmentImportRepository importRepository;
     private final EnrollmentRowValidator validator;
 
-    public ImportEnrollmentsService(List<EnrollmentSource> sources, EnrollmentRepository enrollmentRepository,
-            AttendanceProperties properties) {
+    public ImportEnrollmentsService(List<EnrollmentSource> sources, EnrollmentImportRepository importRepository,
+            EmailDomainPolicy emailDomainPolicy) {
         this.sources = List.copyOf(sources);
-        this.enrollmentRepository = enrollmentRepository;
-        this.validator = new EnrollmentRowValidator(new EmailDomainPolicy(properties.allowedEmailDomains()));
+        this.importRepository = importRepository;
+        this.validator = new EnrollmentRowValidator(emailDomainPolicy);
     }
 
     @Override
@@ -87,7 +86,7 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
     }
 
     private ImportSummary importRows(List<EnrollmentRow> rows, String instructorEmail) {
-        final ImportBatch batch = ImportBatch.load(enrollmentRepository,
+        final ImportBatch batch = ImportBatch.load(importRepository,
                 rows.stream().filter(validator::isValid).toList(), instructorEmail);
         final Set<Enrollment> enrollments = new LinkedHashSet<>();
         final List<String> errors = new ArrayList<>();
@@ -96,7 +95,7 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
             importRow(rows.get(index), batch, enrollments)
                     .ifPresent(error -> errors.add("Fila " + rowNumber + ": " + error));
         }
-        final int imported = enrollmentRepository.enrollAll(enrollments);
+        final int imported = importRepository.enrollAll(enrollments);
         LOG.info("Importación de inscritos: {} filas, {} inscripciones nuevas, {} con error",
                 rows.size(), imported, errors.size());
         return new ImportSummary(imported, rows.size() - imported, errors);
