@@ -76,7 +76,7 @@ Todo lo específico de una institución está en `src/main/resources/application
 | `attendance.session.max-duration-minutes` | Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor olvide cerrarla |
 | `attendance.time-zone` | Zona horaria de las horas que ve el usuario (reporte CSV y pantalla del participante); `ATTENDANCE_TIME_ZONE`. En la base todo se guarda en UTC |
 
-Variables de entorno (ver `.env.example`): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ISSUER_URI`.
+Variables de entorno (ver `.env.example`): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ISSUER_URI`, `ATTENDANCE_TOKEN_KEY` (obligatoria), `INSTRUCTOR_EMAILS` y, opcional, `ATTENDANCE_TIME_ZONE` (por defecto `America/Bogota`). Cualquier otra opción de `application.yml` se puede cambiar con su variable equivalente (p. ej. `ATTENDANCE_QR_WINDOWSECONDS`); la lista completa está en [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md).
 
 **Cambiar de proveedor de login** solo requiere cambiar `OIDC_ISSUER_URI` y las credenciales:
 

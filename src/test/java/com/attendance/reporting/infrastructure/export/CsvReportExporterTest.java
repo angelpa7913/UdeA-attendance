@@ -57,7 +57,7 @@ class CsvReportExporterTest {
     @Test
     void writesOnlyHeaderWhenThereAreNoRows() {
         assertThat(new String(exporter.export(List.of()), StandardCharsets.UTF_8))
-                .isEqualTo("﻿" + HEADER + "\r\n");
+                .isEqualTo("\uFEFF" + HEADER + "\r\n");
     }
 
     @Test

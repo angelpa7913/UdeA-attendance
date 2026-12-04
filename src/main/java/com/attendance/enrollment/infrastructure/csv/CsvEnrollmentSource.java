@@ -53,7 +53,8 @@ public class CsvEnrollmentSource implements EnrollmentSource {
     private static final String SOURCE_TYPE = "csv";
     private static final char COMMA = ',';
     private static final char SEMICOLON = ';';
-    private static final String BYTE_ORDER_MARK = "﻿";
+    // Escrito como escape: el carácter real es invisible y un editor podría borrarlo sin que se note.
+    private static final String BYTE_ORDER_MARK = "\uFEFF";
     private static final String EMAIL = "email";
     private static final String FULL_NAME = "full_name";
     private static final String EXTERNAL_ID = "external_id";
@@ -70,7 +71,9 @@ public class CsvEnrollmentSource implements EnrollmentSource {
 
     @Override
     public List<EnrollmentRow> read(InputStream data) {
-        final String content = readAll(data).replace(BYTE_ORDER_MARK, "");
+        // Excel antepone el BOM al guardar en UTF-8; solo se quita al inicio, nunca dentro de los datos.
+        final String raw = readAll(data);
+        final String content = raw.startsWith(BYTE_ORDER_MARK) ? raw.substring(1) : raw;
         final List<CSVRecord> records = parse(content, delimiterOf(content)).stream()
                 .filter(record -> !isBlank(record))
                 .toList();

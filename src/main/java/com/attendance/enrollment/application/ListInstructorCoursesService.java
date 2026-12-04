@@ -44,7 +44,6 @@ public class ListInstructorCoursesService implements ListInstructorCoursesUseCas
     }
 
     private static CourseSummary toSummary(Course course) {
-        return new CourseSummary(course.id().orElseThrow(), course.code(), course.group(), course.name(),
-                course.instructorEmail());
+        return new CourseSummary(course.id().orElseThrow(), course.code(), course.group(), course.name());
     }
 }

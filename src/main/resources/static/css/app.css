@@ -128,8 +128,7 @@ input:focus-visible {
 }
 
 /* Acciones secundarias o destructivas (cerrar sesión): menos llamativas para evitar clics por error. */
-form[action*="logout"] button,
-form[action$="/close"] button {
+.button-secondary {
     color: var(--text);
     background: transparent;
     border-color: var(--border);

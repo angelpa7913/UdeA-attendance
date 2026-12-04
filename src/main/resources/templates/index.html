@@ -51,7 +51,7 @@ Propósito: página pública de inicio.
             </p>
             <p th:unless="${currentUser.instructor}">Escanea el QR que proyecta tu instructor.</p>
             <form th:action="@{/logout}" method="post">
-                <button type="submit">Cerrar sesión</button>
+                <button type="submit" class="button-secondary">Cerrar sesión</button>
             </form>
         </section>
     </main>

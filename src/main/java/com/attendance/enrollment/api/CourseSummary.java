@@ -9,7 +9,7 @@ package com.attendance.enrollment.api;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Componentes: {@code long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
+ *   <li>Componentes: {@code long id}, {@code String code}, {@code String group}, {@code String name}.</li>
  * </ul>
  *
  * <h2>Depende de</h2>
@@ -17,5 +17,5 @@ package com.attendance.enrollment.api;
  *   <li>Nada.</li>
  * </ul>
  */
-public record CourseSummary(long id, String code, String group, String name, String instructorEmail) {
+public record CourseSummary(long id, String code, String group, String name) {
 }

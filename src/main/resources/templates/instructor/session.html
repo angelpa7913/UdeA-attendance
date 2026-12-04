@@ -33,7 +33,7 @@ Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y c
             <p>Asistentes <strong id="count" aria-live="polite">0</strong></p>
         </div>
         <form th:action="@{/instructor/sessions/{id}/close(id=${sessionId})}" method="post">
-            <button type="submit">Cerrar sesión de asistencia</button>
+            <button type="submit" class="button-secondary">Cerrar sesión de asistencia</button>
         </form>
     </main>
     <script th:src="@{/js/qr-rotator.js}" defer></script>

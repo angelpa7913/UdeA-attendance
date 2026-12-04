@@ -59,10 +59,11 @@ public class GetCurrentTokenService implements GetCurrentTokenUseCase {
                 // Una sesión vencida por duración máxima ya no genera QR (la proyección deja de mostrarlo).
                 .filter(session -> sessionPolicy.isOpen(session, clock.instant()))
                 .filter(session -> session.isOwnedBy(instructorEmail))
-                .map(session -> tokenFor(sessionId, session));
+                .map(this::tokenFor);
     }
 
-    private CurrentToken tokenFor(long sessionId, ClassSession session) {
+    private CurrentToken tokenFor(ClassSession session) {
+        final long sessionId = session.id().orElseThrow();
         final TimeWindow window = qrPolicy.windowAt(clock.instant());
         final String data = QrToken.signedData(sessionId, window.number());
         final String signature = tokenSigner.sign(data, session.secret());

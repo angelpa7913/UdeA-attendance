@@ -47,9 +47,15 @@ class CsvEnrollmentSourceTest {
 
     @Test
     void ignoresByteOrderMarkHeaderCaseAndBlankLines() {
-        final List<EnrollmentRow> rows = read("﻿EMAIL,Full_Name,course_code,course_group,course_name\n\n"
+        final List<EnrollmentRow> rows = read("\uFEFFEMAIL,Full_Name,course_code,course_group,course_name\n\n"
                 + " ana@x.com , Ana ,MAT-101,01,Cálculo\n\n");
         assertThat(rows).containsExactly(new EnrollmentRow("ana@x.com", "Ana", "", "MAT-101", "01", "Cálculo"));
+    }
+
+    @Test
+    void removesByteOrderMarkOnlyAtTheStart() {
+        final List<EnrollmentRow> rows = read("\uFEFF" + HEADER + "ana@x.com,An\uFEFFa,MAT-101,01,Cálculo,\n");
+        assertThat(rows).extracting(EnrollmentRow::participantName).containsExactly("An\uFEFFa");
     }
 
     @Test
