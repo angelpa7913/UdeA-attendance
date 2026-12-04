@@ -2,6 +2,8 @@ package com.attendance.identity.application.port.out;
 
 import java.util.Optional;
 
+import com.attendance.identity.api.Role;
+
 /**
  * <h2>Propósito</h2>
  * Puerto de salida: lee los datos crudos del usuario de la sesión HTTP actual.
@@ -13,24 +15,19 @@ import java.util.Optional;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>Entrada: ninguna.</li>
- *   <li>Salida: {@code Optional<AuthenticatedUser>} con sub, email y nombre (define un record pequeño aquí o reutiliza {@code CurrentUser} sin rol).</li>
+ *   <li>Salida: {@code Optional<AuthenticatedUser>} con sub, email, nombre y rol.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code Optional<...> authenticatedUser();}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>Nada.</li>
+ *   <li>{@code Role} (api)</li>
  * </ul>
  */
 public interface AuthenticatedUserProvider {
 
     Optional<AuthenticatedUser> authenticatedUser();
 
-    /** Datos crudos del usuario de la sesión, con el correo ya normalizado. */
-    record AuthenticatedUser(String id, String email, String displayName) {
+    /** Datos del usuario de la sesión, con el correo ya normalizado y el rol asignado al iniciar sesión. */
+    record AuthenticatedUser(String id, String email, String displayName, Role role) {
     }
 }

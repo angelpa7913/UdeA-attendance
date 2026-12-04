@@ -13,7 +13,6 @@ import com.attendance.reporting.api.GeneratedReport;
 import com.attendance.reporting.api.ReportFormat;
 import com.attendance.reporting.application.port.out.ReportDataSource;
 import com.attendance.reporting.application.port.out.ReportExporter;
-import com.attendance.reporting.application.port.out.ReportRow;
 import com.attendance.shared.config.AttendanceProperties;
 
 /**
@@ -27,16 +26,9 @@ import com.attendance.shared.config.AttendanceProperties;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>Entrada: sessionId, formato, instructor.</li>
- *   <li>Salida: {@code Optional<GeneratedReport>}.</li>
+ *   <li>Salida: {@code Optional<GeneratedReport>}: vacío si no hay exportador para el formato o la sesión
+ *       no es del instructor. Una sesión propia sin asistentes genera un archivo solo con encabezados.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code List<ReportExporter>}, {@code ReportDataSource}, {@code AttendanceProperties} (nombre de institución para el archivo) y {@code Clock} (fecha en el nombre).</li>
- *   <li>Buscar exportador con {@code supports(format)}; si no hay → vacío.</li>
- *   <li>// SECURITY: obtener filas filtrando por instructor; si la sesión no es suya → vacío.</li>
- *   <li>Exportar y armar {@code GeneratedReport} con nombre de archivo sin caracteres peligrosos.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -75,18 +67,16 @@ public class GenerateReportService implements GenerateReportUseCase {
 
     private Optional<GeneratedReport> export(ReportExporter exporter, long sessionId, ReportFormat format,
             String instructorEmail) {
-        // SECURITY: las filas se filtran por instructor; una sesión ajena no devuelve nada.
-        final List<ReportRow> rows = reportDataSource.rowsFor(sessionId, instructorEmail);
-        if (rows.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new GeneratedReport(fileName(sessionId, format), format.contentType(),
-                exporter.export(rows)));
+        // SECURITY: la cabecera se filtra por instructor; una sesión ajena no devuelve nada.
+        return reportDataSource.sessionFor(sessionId, instructorEmail)
+                .map(session -> new GeneratedReport(fileName(sessionId, format), format.contentType(),
+                        exporter.export(reportDataSource.rowsFor(sessionId, instructorEmail))));
     }
 
+    // La fecha es la de la institución: el reloj va en UTC y en Colombia a las 19:00 ya es "mañana".
     private String fileName(long sessionId, ReportFormat format) {
         return safe(properties.institutionName()) + FILE_NAME_SEPARATOR + sessionId + FILE_NAME_SEPARATOR
-                + LocalDate.now(clock) + "." + format.extension();
+                + LocalDate.now(clock.withZone(properties.timeZone())) + "." + format.extension();
     }
 
     // SECURITY: el nombre del archivo no debe llevar caracteres que alteren la cabecera o la ruta.

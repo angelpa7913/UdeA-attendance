@@ -18,12 +18,6 @@ import com.attendance.attendance.application.port.out.AttendanceRepository;
  *   <li>Salida: {@code long}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code AttendanceRepository}.</li>
- *   <li>Delegar en {@code countBySession}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code AttendanceRepository} (port.out)</li>

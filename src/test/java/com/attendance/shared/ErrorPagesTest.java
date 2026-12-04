@@ -45,6 +45,7 @@ import jakarta.servlet.RequestDispatcher;
     "attendance.qr.window-seconds=20",
     "attendance.qr.tolerance-windows=1",
     "attendance.qr.login-grace-seconds=120",
+    "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
 @EnableConfigurationProperties(AttendanceProperties.class)

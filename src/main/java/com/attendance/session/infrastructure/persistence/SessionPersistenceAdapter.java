@@ -19,12 +19,6 @@ import com.attendance.session.domain.ClassSession;
  *   <li>Las del puerto.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements SessionRepository}; constructor con {@code SessionSpringDataRepository}.</li>
- *   <li>Convertir siempre con {@code SessionMapper}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code SessionRepository} (port.out)</li>
@@ -53,5 +47,10 @@ public class SessionPersistenceAdapter implements SessionRepository {
     @Override
     public Optional<ClassSession> findOpenByCourse(long courseId) {
         return sessions.findFirstByCourseIdAndClosedAtIsNull(courseId).map(SessionMapper::toDomain);
+    }
+
+    @Override
+    public void lockCourse(long courseId) {
+        sessions.lockCourse(courseId);
     }
 }

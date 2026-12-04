@@ -10,11 +10,6 @@
  *   <li>Expone (api): {@code RegisterAttendanceUseCase}, {@code CountAttendeesUseCase}, {@code RegistrationResult}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Implementar {@code RegistrationResult} y {@code AttendanceRecord} primero; luego el servicio con sus pruebas.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code shared}, {@code identity.api}, {@code session.api}, {@code enrollment.api}.</li>

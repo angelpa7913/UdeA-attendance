@@ -15,12 +15,6 @@ import java.util.Optional;
  *   <li>Salida: {@code Optional<GeneratedReport>} — crea en api {@code record GeneratedReport(String fileName, String contentType, byte[] content)}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear {@code GeneratedReport} (copia defensiva del arreglo en el constructor y en el accesor).</li>
- *   <li>Declarar {@code Optional<GeneratedReport> generate(long sessionId, ReportFormat format, String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code ReportFormat}</li>

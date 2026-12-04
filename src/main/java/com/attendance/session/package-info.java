@@ -11,11 +11,6 @@
  *   <li>Expone (api): {@code StartSessionUseCase}, {@code GetCurrentTokenUseCase}, {@code ValidateTokenUseCase}, {@code CloseSessionUseCase}, {@code ValidatedSession}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Empezar por {@code TimeWindow} y {@code QrToken} (puros y fáciles de probar), luego {@code ClassSession}, luego los servicios.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code shared}, {@code identity.api}, {@code enrollment.api}.</li>

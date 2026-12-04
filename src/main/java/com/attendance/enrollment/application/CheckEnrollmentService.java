@@ -1,12 +1,12 @@
 package com.attendance.enrollment.application;
 
-import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
 import com.attendance.enrollment.api.CheckEnrollmentUseCase;
 import com.attendance.enrollment.application.port.out.EnrollmentRepository;
+import com.attendance.shared.domain.EmailAddress;
 
 /**
  * <h2>Propósito</h2>
@@ -20,13 +20,6 @@ import com.attendance.enrollment.application.port.out.EnrollmentRepository;
  *   <li>Entrada: email, courseId.</li>
  *   <li>Salida: {@code Optional<Long>}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}, {@code implements CheckEnrollmentUseCase}.</li>
- *   <li>Constructor con {@code EnrollmentRepository}.</li>
- *   <li>Normalizar el email y delegar en {@code findParticipantIdEnrolled}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -44,6 +37,6 @@ public class CheckEnrollmentService implements CheckEnrollmentUseCase {
 
     @Override
     public Optional<Long> findParticipantId(String email, long courseId) {
-        return enrollmentRepository.findParticipantIdEnrolled(email.strip().toLowerCase(Locale.ROOT), courseId);
+        return enrollmentRepository.findParticipantIdEnrolled(EmailAddress.normalize(email), courseId);
     }
 }

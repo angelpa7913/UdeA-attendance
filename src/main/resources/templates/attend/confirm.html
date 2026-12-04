@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<!--
+Propósito: pide al participante que confirme su asistencia tras escanear el QR (diseño para móvil).
+  El QR ya se validó y el instante del escaneo quedó en la sesión HTTP (AttendanceController).
+  SECURITY: el registro lo hace el POST (con token CSRF, que th:action agrega solo), nunca el GET:
+  así una vista previa del enlace en un chat o el prefetch del navegador no registran a nadie.
+  Modelo: currentUser (para mostrar con qué cuenta se registrará).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${institutionName} + ' · Confirmar asistencia'">Confirmar asistencia</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="page-result">
+    <main>
+        <form th:action="@{/attend/confirm}" method="post">
+            <button type="submit">Registrar mi asistencia</button>
+        </form>
+        <p class="hint">
+            Se registrará con <strong th:text="${currentUser.email}">correo@ejemplo.com</strong>.
+            Si no es tu cuenta, cierra sesión desde la <a th:href="@{/}">página principal</a> y escanea de nuevo.
+        </p>
+    </main>
+</body>
+</html>

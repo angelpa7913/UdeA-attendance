@@ -23,13 +23,6 @@ import com.attendance.enrollment.application.port.out.EnrollmentRepository;
  *   <li>Salida: aserciones sobre el resultado.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear los dobles de prueba (mocks o fakes en memoria) de cada puerto.</li>
- *   <li>Usar {@code Clock.fixed(...)} cuando el tiempo importe.</li>
- *   <li>Implementar cada escenario y quitar {@code @Disabled}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code CheckEnrollmentService}</li>

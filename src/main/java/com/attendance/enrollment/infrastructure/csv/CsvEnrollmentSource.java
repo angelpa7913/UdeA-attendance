@@ -1,15 +1,16 @@
 package com.attendance.enrollment.infrastructure.csv;
 
-import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Component;
 
 import com.attendance.enrollment.application.port.out.EnrollmentRow;
@@ -25,31 +26,34 @@ import com.attendance.enrollment.application.port.out.EnrollmentSource;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>{@code supports("csv")} → true.</li>
- *   <li>{@code read(InputStream)} → {@code List<EnrollmentRow>}.</li>
+ *   <li>{@code read(InputStream)} → {@code List<EnrollmentRow>}. La primera fila son los encabezados
+ *       ({@code email, full_name, course_code, course_group, course_name} obligatorios;
+ *       {@code external_id} opcional), en cualquier orden y sin distinguir mayúsculas.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements EnrollmentSource}.</li>
- *   <li>Leer con {@code BufferedReader} y {@code lines()} (stream finito; sin {@code while (true)}).</li>
- *   <li>Primera línea = encabezados; ubicar columnas por nombre, no por posición fija.</li>
- *   <li>Separador y nombres de columnas como constantes con nombre (o en configuración).</li>
- *   <li>Cerrar el lector con try-with-resources; capturar {@code IOException} específica, nunca {@code Exception}.</li>
- *   <li>// SECURITY: limitar el tamaño del archivo (spring.servlet.multipart.max-file-size).</li>
- * </ol>
+ * <h2>Formato aceptado</h2>
+ * <ul>
+ *   <li>Campos entre comillas con comas o comillas escapadas ({@code ""}) dentro: {@code "Pérez, Ana"}.</li>
+ *   <li>Separador {@code ,} o {@code ;} (el que usa Excel con configuración regional en español): se
+ *       deduce de la fila de encabezados.</li>
+ *   <li>UTF-8, con o sin BOM. Las filas en blanco se ignoran.</li>
+ *   <li>Una fila con más valores que encabezados rechaza el archivo: casi siempre es una comilla mal
+ *       cerrada o un separador equivocado, y aceptarla desplazaría las columnas.</li>
+ * </ul>
  *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code EnrollmentSource}, {@code EnrollmentRow} (port.out)</li>
+ *   <li>Apache Commons CSV</li>
  * </ul>
  */
 @Component
 public class CsvEnrollmentSource implements EnrollmentSource {
 
     private static final String SOURCE_TYPE = "csv";
-    private static final String SEPARATOR = ",";
-    private static final String BYTE_ORDER_MARK = "\uFEFF";
-    private static final int KEEP_EMPTY_COLUMNS = -1;
+    private static final char COMMA = ',';
+    private static final char SEMICOLON = ';';
+    private static final String BYTE_ORDER_MARK = "﻿";
     private static final String EMAIL = "email";
     private static final String FULL_NAME = "full_name";
     private static final String EXTERNAL_ID = "external_id";
@@ -66,21 +70,51 @@ public class CsvEnrollmentSource implements EnrollmentSource {
 
     @Override
     public List<EnrollmentRow> read(InputStream data) {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(data, StandardCharsets.UTF_8))) {
-            final List<String> lines = reader.lines().filter(line -> !line.isBlank()).toList();
-            if (lines.isEmpty()) {
-                throw new IllegalArgumentException("el archivo está vacío");
-            }
-            final List<String> headers = parseHeaders(lines.get(0));
-            return lines.stream().skip(1).map(line -> toRow(headers, line)).toList();
+        final String content = readAll(data).replace(BYTE_ORDER_MARK, "");
+        final List<CSVRecord> records = parse(content, delimiterOf(content)).stream()
+                .filter(record -> !isBlank(record))
+                .toList();
+        if (records.isEmpty()) {
+            throw new IllegalArgumentException("el archivo está vacío");
+        }
+        final List<String> headers = parseHeaders(records.get(0));
+        return records.stream().skip(1).map(record -> toRow(headers, record)).toList();
+    }
+
+    // El tamaño ya lo limita spring.servlet.multipart (1 MB), así que se puede leer completo.
+    private static String readAll(InputStream data) {
+        try (data) {
+            return new String(data.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
-    private static List<String> parseHeaders(String line) {
-        final List<String> headers = List.of(line.replace(BYTE_ORDER_MARK, "").split(SEPARATOR, KEEP_EMPTY_COLUMNS))
-                .stream().map(header -> header.strip().toLowerCase(Locale.ROOT)).toList();
+    // Se usa el separador que más aparece en la primera línea (la de encabezados).
+    private static char delimiterOf(String content) {
+        final String firstLine = content.lines().filter(line -> !line.isBlank()).findFirst().orElse("");
+        final long semicolons = firstLine.chars().filter(c -> c == SEMICOLON).count();
+        final long commas = firstLine.chars().filter(c -> c == COMMA).count();
+        return semicolons > commas ? SEMICOLON : COMMA;
+    }
+
+    // El contenido ya está en memoria: un error del parser es de formato (comillas sin cerrar), no de E/S.
+    private static List<CSVRecord> parse(String content, char delimiter) {
+        final CSVFormat format = CSVFormat.DEFAULT.builder()
+                .setDelimiter(delimiter)
+                .setIgnoreSurroundingSpaces(true)
+                .get();
+        try (CSVParser parser = CSVParser.parse(content, format)) {
+            return parser.getRecords();
+        } catch (IOException | UncheckedIOException e) {
+            throw new IllegalArgumentException("el CSV no tiene un formato válido (revisa las comillas)", e);
+        }
+    }
+
+    private static List<String> parseHeaders(CSVRecord record) {
+        final List<String> headers = record.stream()
+                .map(header -> header.strip().toLowerCase(Locale.ROOT))
+                .toList();
         final List<String> missing = REQUIRED_COLUMNS.stream().filter(column -> !headers.contains(column)).toList();
         if (!missing.isEmpty()) {
             throw new IllegalArgumentException("faltan las columnas " + String.join(", ", missing));
@@ -88,14 +122,27 @@ public class CsvEnrollmentSource implements EnrollmentSource {
         return headers;
     }
 
-    private static EnrollmentRow toRow(List<String> headers, String line) {
-        final String[] values = line.split(SEPARATOR, KEEP_EMPTY_COLUMNS);
-        final Function<String, String> column = name -> valueAt(values, headers.indexOf(name));
+    private static EnrollmentRow toRow(List<String> headers, CSVRecord record) {
+        requireNoExtraValues(headers, record);
+        final Function<String, String> column = name -> valueAt(record, headers.indexOf(name));
         return new EnrollmentRow(column.apply(EMAIL), column.apply(FULL_NAME), column.apply(EXTERNAL_ID),
                 column.apply(COURSE_CODE), column.apply(COURSE_GROUP), column.apply(COURSE_NAME));
     }
 
-    private static String valueAt(String[] values, int index) {
-        return index >= 0 && index < values.length ? values[index].strip() : "";
+    // Columnas vacías de más al final (Excel a veces las agrega) no son un problema; valores de más, sí.
+    private static void requireNoExtraValues(List<String> headers, CSVRecord record) {
+        final boolean hasExtraValues = record.stream().skip(headers.size()).anyMatch(value -> !value.isBlank());
+        if (hasExtraValues) {
+            throw new IllegalArgumentException("la fila " + (record.getRecordNumber() - 1)
+                    + " tiene más valores que encabezados (revisa las comillas y el separador)");
+        }
+    }
+
+    private static String valueAt(CSVRecord record, int index) {
+        return index >= 0 && index < record.size() ? record.get(index).strip() : "";
+    }
+
+    private static boolean isBlank(CSVRecord record) {
+        return record.stream().allMatch(String::isBlank);
     }
 }

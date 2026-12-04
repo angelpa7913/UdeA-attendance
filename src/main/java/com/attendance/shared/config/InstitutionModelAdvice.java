@@ -12,9 +12,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
  *
  * <h2>Depende de</h2>
  * {@code AttendanceProperties} y Spring MVC.
- *
- * <h2>Notas</h2>
- * Archivo agregado respecto al CONTEXTO: lo sugiere la guía de {@code index.html}.
  */
 @ControllerAdvice
 public class InstitutionModelAdvice {

@@ -15,18 +15,10 @@ import java.util.List;
  *   <li>Salida: {@code List<CourseSummary>} (vacía, nunca null).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code List<CourseSummary> coursesOf(String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code CourseSummary}</li>
  * </ul>
- *
- * <h2>Notas</h2>
- * Archivo agregado respecto al CONTEXTO: sin él, el controlador tendría que tocar el repositorio.<br>
  */
 public interface ListInstructorCoursesUseCase {
 

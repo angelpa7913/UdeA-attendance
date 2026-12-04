@@ -1,12 +1,8 @@
 -- Propósito: datos de prueba para el perfil dev (H2). Migración repetible: Flyway la vuelve a
 -- ejecutar si cambia su contenido. Nunca se carga en producción (solo está en las locations de dev).
 --
--- Pasos a implementar:
---   1. Un curso: code 'DEMO-101', group_code '01', name 'Curso de prueba',
---      instructor_email = tu correo de prueba (debe pertenecer a un dominio de application-dev.yml).
---   2. Tres participantes con correos @example.com.
---   3. Inscribirlos en el curso.
---   4. Usar MERGE INTO o borrar antes de insertar para que sea repetible (MERGE es estándar SQL:2003).
+-- Contenido: un curso (DEMO-101, grupo 01) a nombre del instructor de prueba y participantes de prueba
+-- inscritos en él. Usa MERGE INTO (estándar SQL:2003) para poder ejecutarse varias veces.
 --
 -- Los correos reales para probar el login vienen de placeholders de Flyway (dev_instructor_email y
 -- dev_participant_email), definidos en application-dev.yml a partir de DEV_INSTRUCTOR_EMAIL y

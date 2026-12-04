@@ -16,12 +16,6 @@ import java.util.Optional;
  *   <li>Salida: {@code Optional<ValidatedSession>}. Vacío = token mal formado, firma inválida o ventana vencida.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code Optional<ValidatedSession> validate(String rawToken);}.</li>
- *   <li>Documentar que una sesión cerrada se devuelve con {@code open = false} (así attendance distingue {@code SessionClosed} de {@code InvalidToken}).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code ValidatedSession}</li>

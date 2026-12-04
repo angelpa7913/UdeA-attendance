@@ -24,7 +24,7 @@ import com.attendance.session.api.CurrentToken;
 import com.attendance.session.api.GetCurrentTokenUseCase;
 import com.attendance.session.api.StartSessionResult;
 import com.attendance.session.api.StartSessionUseCase;
-import com.attendance.session.infrastructure.qr.ZxingQrImageRenderer;
+import com.attendance.session.infrastructure.qr.QrImageRenderer;
 import com.attendance.shared.config.AttendanceProperties;
 
 /**
@@ -43,20 +43,11 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>{@code POST /instructor/sessions/{id}/close} → redirige al reporte.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Controller}. Constructor con {@code GetCurrentUserUseCase}, {@code StartSessionUseCase}, {@code GetCurrentTokenUseCase}, {@code CloseSessionUseCase}, {@code ZxingQrImageRenderer}.</li>
- *   <li>Para el PNG: armar la URL absoluta {@code /attend?t=} + token con {@code ServletUriComponentsBuilder} y pasarla al renderer.</li>
- *   <li>Token vacío → 404 (sin detalles).</li>
- *   <li>Pasar {@code windowSeconds} a la vista para que el JS sepa cada cuánto recargar.</li>
- *   <li>// SECURITY: el correo del instructor sale de {@code GetCurrentUserUseCase}, nunca de la URL.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>api de session</li>
  *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
- *   <li>{@code ZxingQrImageRenderer}</li>
+ *   <li>{@code QrImageRenderer}</li>
  * </ul>
  */
 @Controller
@@ -74,12 +65,12 @@ public class SessionController {
     private final StartSessionUseCase startSession;
     private final GetCurrentTokenUseCase getCurrentToken;
     private final CloseSessionUseCase closeSession;
-    private final ZxingQrImageRenderer qrImageRenderer;
+    private final QrImageRenderer qrImageRenderer;
     private final AttendanceProperties properties;
 
     public SessionController(GetCurrentUserUseCase getCurrentUser, StartSessionUseCase startSession,
             GetCurrentTokenUseCase getCurrentToken, CloseSessionUseCase closeSession,
-            ZxingQrImageRenderer qrImageRenderer, AttendanceProperties properties) {
+            QrImageRenderer qrImageRenderer, AttendanceProperties properties) {
         this.getCurrentUser = getCurrentUser;
         this.startSession = startSession;
         this.getCurrentToken = getCurrentToken;
@@ -111,7 +102,7 @@ public class SessionController {
         final String url = ServletUriComponentsBuilder.fromCurrentContextPath().path(ATTEND_PATH)
                 .queryParam(TOKEN_PARAM, requireToken(id).value()).toUriString();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(qrImageRenderer.render(url, ZxingQrImageRenderer.DEFAULT_SIZE));
+                .body(qrImageRenderer.render(url));
     }
 
     @GetMapping(SESSION_PATH + "/token-info")

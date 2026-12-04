@@ -22,13 +22,6 @@ import jakarta.persistence.Table;
  *   <li>Campos: PK compuesta ({@code sessionId}, {@code participantId}), {@code registeredAt}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Entity}, {@code @Table(name = "attendance_records")}, {@code @IdClass(AttendanceRecordId.class)} o {@code @EmbeddedId}.</li>
- *   <li>Crear la clase de id (record serializable con {@code equals}/{@code hashCode}) en este paquete.</li>
- *   <li>Ids numéricos, sin relaciones JPA a tablas de otros módulos.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Jakarta Persistence</li>

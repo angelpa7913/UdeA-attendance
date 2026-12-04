@@ -21,6 +21,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.OidcLoginRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -72,6 +73,12 @@ class AttendanceFlowIntegrationTest {
             email,full_name,course_code,course_group,course_name,external_id
             ana@example.com,Ana Prueba,MAT-101,01,Cálculo,A-1
             bruno@example.com,Bruno Prueba,MAT-101,01,Cálculo,B-2
+            carla@example.com,Carla Prueba,MAT-101,01,Cálculo,C-3
+            """;
+    // Separador ; (Excel en español) y un nombre entre comillas con una coma dentro.
+    private static final String EMPTY_COURSE_CSV = """
+            email;full_name;course_code;course_group;course_name
+            ana@example.com;"Prueba, Ana";FIS-201;02;Física
             """;
 
     @Autowired
@@ -85,10 +92,10 @@ class AttendanceFlowIntegrationTest {
 
     @Test
     void fullAttendanceFlow() throws Exception {
-        final long courseId = importCourse();
+        final long courseId = importCourse(CSV, "MAT-101");
         final long sessionId = startSession(courseId);
 
-        // Participante con sesión iniciada: registra de una vez; el segundo escaneo es duplicado.
+        // Participante con sesión iniciada: escanea y confirma; el segundo escaneo es duplicado.
         attend(ANA, sessionId).andExpect(content().string(containsString("Asistencia registrada")));
         attend(ANA, sessionId).andExpect(content().string(containsString("Ya habías registrado")));
         // Alguien que no está en el curso.
@@ -96,13 +103,22 @@ class AttendanceFlowIntegrationTest {
         // Participante sin sesión: valida el QR, va al login y al volver registra.
         scanBeforeLogin(BRUNO, sessionId);
 
-        mvc.perform(get("/instructor/sessions/{id}/count", sessionId).with(user(INSTRUCTOR)))
+        mvc.perform(get("/instructor/sessions/{id}/count", sessionId).with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(2));
 
         final String token = currentToken(sessionId);
         closeSession(sessionId);
-        downloadReport(sessionId);
+        mvc.perform(get("/instructor/sessions/{id}/report", sessionId).with(instructor(INSTRUCTOR)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("MAT-101-01")));
+        final String report = downloadReport(sessionId);
+        assertThat(report).contains("MAT-101").doesNotContain(OUTSIDER);
+        // Una fila por inscrito: Ana y Bruno asistieron; Carla, inscrita, faltó.
+        assertThat(report.lines().filter(line -> line.contains(ANA) || line.contains(BRUNO)))
+                .hasSize(2).allMatch(line -> line.contains(",sí,"));
+        assertThat(report.lines().filter(line -> line.contains("carla@example.com")))
+                .singleElement().asString().endsWith(",no,");
 
         // Escaneo tardío con un QR que era válido: la sesión ya está cerrada.
         mvc.perform(get("/attend").param("t", token).with(user(ANA)))
@@ -110,8 +126,26 @@ class AttendanceFlowIntegrationTest {
     }
 
     @Test
+    void sessionWithoutAttendeesListsAbsenteesOnlyForItsInstructor() throws Exception {
+        final long sessionId = startSession(importCourse(EMPTY_COURSE_CSV, "FIS-201"));
+        closeSession(sessionId);
+        // Nadie asistió, pero el reporte lista a la inscrita como ausente.
+        assertThat(downloadReport(sessionId).lines()).hasSize(2).last().asString()
+                .contains(ANA, "FIS-201").endsWith(",no,");
+        // Otro instructor no ve reportes ajenos (propiedad del recurso → 404).
+        mvc.perform(get("/instructor/sessions/{id}/report", sessionId).with(instructor(OUTSIDER)))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/instructor/sessions/{id}/report/download", sessionId)
+                        .param("format", "CSV").with(instructor(OUTSIDER)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void participantCannotUseInstructorPages() throws Exception {
+        // SecurityConfig lo frena antes de llegar a cualquier controlador de /instructor/**.
         mvc.perform(get("/instructor/courses").with(user(ANA)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/instructor/sessions/{id}/count", 1).with(user(ANA)))
                 .andExpect(status().isForbidden());
     }
 
@@ -124,17 +158,17 @@ class AttendanceFlowIntegrationTest {
 
     // --- Pasos ---
 
-    private long importCourse() throws Exception {
+    private long importCourse(String csv, String courseCode) throws Exception {
         final MockMultipartFile file =
-                new MockMultipartFile("file", "inscritos.csv", "text/csv", CSV.getBytes(StandardCharsets.UTF_8));
-        mvc.perform(multipart("/instructor/courses/import").file(file).with(user(INSTRUCTOR)).with(csrf()))
+                new MockMultipartFile("file", "inscritos.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8));
+        mvc.perform(multipart("/instructor/courses/import").file(file).with(instructor(INSTRUCTOR)).with(csrf()))
                 .andExpect(redirectedUrl("/instructor/courses"));
 
-        mvc.perform(get("/instructor/courses").with(user(INSTRUCTOR)))
+        mvc.perform(get("/instructor/courses").with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("MAT-101")));
+                .andExpect(content().string(containsString(courseCode)));
         return listInstructorCourses.coursesOf(INSTRUCTOR).stream()
-                .filter(course -> "MAT-101".equals(course.code()))
+                .filter(course -> courseCode.equals(course.code()))
                 .map(CourseSummary::id)
                 .findFirst()
                 .orElseThrow();
@@ -142,48 +176,56 @@ class AttendanceFlowIntegrationTest {
 
     private long startSession(long courseId) throws Exception {
         final MvcResult result = mvc.perform(post("/instructor/sessions")
-                        .param("courseId", String.valueOf(courseId)).with(user(INSTRUCTOR)).with(csrf()))
+                        .param("courseId", String.valueOf(courseId)).with(instructor(INSTRUCTOR)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
         final String location = result.getResponse().getRedirectedUrl();
         assertThat(location).startsWith("/instructor/sessions/");
         final long sessionId = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
 
-        mvc.perform(get("/instructor/sessions/{id}", sessionId).with(user(INSTRUCTOR)))
+        mvc.perform(get("/instructor/sessions/{id}", sessionId).with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("id=\"qr\"")));
-        mvc.perform(get("/instructor/sessions/{id}/qr.png", sessionId).with(user(INSTRUCTOR)))
+        mvc.perform(get("/instructor/sessions/{id}/qr.png", sessionId).with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "image/png"));
         return sessionId;
     }
 
+    // Escanear (GET, no registra) → ver el botón → tocarlo (POST con CSRF, registra).
     private ResultActions attend(String email, long sessionId) throws Exception {
-        return mvc.perform(get("/attend").param("t", currentToken(sessionId)).with(user(email)))
-                .andExpect(status().isOk());
+        final MockHttpSession httpSession = new MockHttpSession();
+        mvc.perform(get("/attend").param("t", currentToken(sessionId)).session(httpSession).with(user(email)))
+                .andExpect(redirectedUrl("/attend/confirm"));
+        return confirm(email, httpSession);
     }
 
     private void scanBeforeLogin(String email, long sessionId) throws Exception {
         final MockHttpSession httpSession = new MockHttpSession();
         mvc.perform(get("/attend").param("t", currentToken(sessionId)).session(httpSession))
                 .andExpect(redirectedUrl("/attend/confirm"));
+        confirm(email, httpSession).andExpect(content().string(containsString("Asistencia registrada")));
+    }
+
+    private ResultActions confirm(String email, MockHttpSession httpSession) throws Exception {
         mvc.perform(get("/attend/confirm").session(httpSession).with(user(email)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Asistencia registrada")));
+                .andExpect(content().string(containsString("Registrar mi asistencia")));
+        return mvc.perform(post("/attend/confirm").session(httpSession).with(user(email)).with(csrf()))
+                .andExpect(status().isOk());
     }
 
     private void closeSession(long sessionId) throws Exception {
-        mvc.perform(post("/instructor/sessions/{id}/close", sessionId).with(user(INSTRUCTOR)).with(csrf()))
+        mvc.perform(post("/instructor/sessions/{id}/close", sessionId).with(instructor(INSTRUCTOR)).with(csrf()))
                 .andExpect(redirectedUrl("/instructor/sessions/" + sessionId + "/report"));
     }
 
-    private void downloadReport(long sessionId) throws Exception {
-        final String csv = mvc.perform(get("/instructor/sessions/{id}/report/download", sessionId)
-                        .param("format", "CSV").with(user(INSTRUCTOR)))
+    private String downloadReport(long sessionId) throws Exception {
+        return mvc.perform(get("/instructor/sessions/{id}/report/download", sessionId)
+                        .param("format", "CSV").with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("attachment")))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(csv).contains(ANA, BRUNO, "MAT-101").doesNotContain(OUTSIDER);
     }
 
     // --- Utilidades ---
@@ -194,5 +236,10 @@ class AttendanceFlowIntegrationTest {
 
     private static OidcLoginRequestPostProcessor user(String email) {
         return oidcLogin().idToken(token -> token.subject(email).claim("email", email));
+    }
+
+    // La authority que DomainRestrictedOidcUserService asigna al iniciar sesión a un instructor.
+    private static OidcLoginRequestPostProcessor instructor(String email) {
+        return user(email).authorities(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
     }
 }

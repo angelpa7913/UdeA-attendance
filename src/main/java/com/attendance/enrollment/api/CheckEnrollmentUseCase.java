@@ -15,11 +15,6 @@ import java.util.Optional;
  *   <li>Salida: {@code Optional<Long>} con el {@code participantId} (vacío si no está inscrito).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code Optional<Long> findParticipantId(String email, long courseId);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

@@ -273,6 +273,13 @@ td form {
     color: var(--muted);
 }
 
+/* Botón de confirmar asistencia: grande y a todo el ancho para tocarlo con el pulgar. */
+.page-result button {
+    width: 100%;
+    min-height: 56px;
+    font-size: 1.25rem;
+}
+
 /* ---------- Proyección (pantalla del salón) ---------- */
 
 .page-projection {
@@ -333,6 +340,17 @@ td form {
     font-variant-numeric: tabular-nums;
     line-height: 1.1;
     color: var(--text);
+}
+
+/* Al terminar la sesión qr-rotator.js oculta el QR; sin esto, display: block anularía "hidden". */
+.page-projection #qr[hidden] {
+    display: none;
+}
+
+/* Aviso de conexión o de fin de sesión (qr-rotator.js); "hidden" lo oculta mientras no hay nada que decir. */
+.page-projection .stats .message {
+    color: var(--warn);
+    font-size: clamp(1rem, 2.5vmin, 1.75rem);
 }
 
 .page-projection form {

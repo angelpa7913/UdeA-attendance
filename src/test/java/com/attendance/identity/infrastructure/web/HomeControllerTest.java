@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
+import com.attendance.identity.api.Role;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
 import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
@@ -45,6 +46,7 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.window-seconds=20",
     "attendance.qr.tolerance-windows=1",
     "attendance.qr.login-grace-seconds=120",
+    "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
 // El @ConfigurationPropertiesScan de la aplicación no aplica en pruebas slice: se registra aquí.
@@ -86,7 +88,7 @@ class HomeControllerTest {
 
     @Test
     void instructorSeesLinkToCoursesAndLogout() throws Exception {
-        given(getCurrentUser.currentUser()).willReturn(Optional.of(user("INSTRUCTOR")));
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.INSTRUCTOR)));
 
         mvc.perform(get("/").with(oidcLogin()))
                 .andExpect(status().isOk())
@@ -98,7 +100,7 @@ class HomeControllerTest {
 
     @Test
     void participantSeesScanHintWithoutCoursesLink() throws Exception {
-        given(getCurrentUser.currentUser()).willReturn(Optional.of(user("PARTICIPANT")));
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.PARTICIPANT)));
 
         mvc.perform(get("/").with(oidcLogin()))
                 .andExpect(status().isOk())
@@ -151,7 +153,7 @@ class HomeControllerTest {
                 .build();
     }
 
-    private static CurrentUser user(String role) {
+    private static CurrentUser user(Role role) {
         return new CurrentUser("subject-1", "ana@example.com", "Ana Prueba", role);
     }
 }

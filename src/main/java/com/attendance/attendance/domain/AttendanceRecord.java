@@ -14,12 +14,6 @@ import java.time.Instant;
  *   <li>Componentes: {@code long sessionId}, {@code long participantId}, {@code Instant registeredAt}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar los componentes.</li>
- *   <li>Constructor compacto: ids positivos y {@code registeredAt} no nulo.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada (solo {@code java.time}).</li>

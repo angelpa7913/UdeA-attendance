@@ -1,4 +1,4 @@
-package com.attendance.identity.domain;
+package com.attendance.shared.domain;
 
 import java.util.Collection;
 import java.util.Locale;
@@ -19,14 +19,6 @@ import java.util.stream.Collectors;
  *   <li>Entrada (método): {@code EmailAddress}.</li>
  *   <li>Salida: {@code boolean isAllowed(EmailAddress)}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Atributo {@code private final Set<String> allowedDomains} (copia inmutable, en minúsculas).</li>
- *   <li>Constructor: rechazar lista vacía (sin dominios nadie podría entrar).</li>
- *   <li>{@code isAllowed}: {@code allowedDomains.contains(email.domain())}.</li>
- *   <li>Decidir si se aceptan subdominios (ej. {@code mail.udea.edu.co}): si sí, comparar con {@code endsWith("." + dominio)}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

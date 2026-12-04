@@ -1,11 +1,9 @@
 <!DOCTYPE html>
 <!--
-Propósito: resumen de la sesión cerrada y botón para descargar el reporte.
-  Modelo esperado: sessionId, course, formats (ReportFormat.values()).
-  Pasos:
-    1. Mostrar curso y fecha de la sesión.
-    2. Por cada formato disponible: enlace a /instructor/sessions/{id}/report/download?format=X
-       (así al agregar PDF aparece solo, sin tocar la plantilla).
+Propósito: resumen de la sesión y enlaces para descargar el reporte.
+  Modelo: reportSession (ReportSession: curso, grupo y nombre), openedAt (apertura, en la zona
+  attendance.time-zone) y formats (ReportFormat.values()). Hay un enlace por formato, así al agregar
+  uno nuevo aparece solo, sin tocar la plantilla.
   Depende de: ReportController.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
@@ -18,14 +16,22 @@ Propósito: resumen de la sesión cerrada y botón para descargar el reporte.
 <body>
     <main>
         <h1>Reporte de asistencia</h1>
-        <p>Sesión <strong th:text="${sessionId}">1</strong></p>
+        <p>
+            <strong th:text="${reportSession.courseCode} + '-' + ${reportSession.courseGroup}">MAT-101-01</strong>
+            · <span th:text="${reportSession.courseName}">Curso</span>
+        </p>
+        <p>
+            Sesión <strong th:text="${reportSession.sessionId}">1</strong>, abierta el
+            <span th:text="${#temporals.format(openedAt, 'yyyy-MM-dd HH:mm')}">2026-01-01 08:00</span>
+        </p>
         <ul>
             <li th:each="reportFormat : ${formats}">
-                <a class="button" th:href="@{/instructor/sessions/{id}/report/download(id=${sessionId},format=${reportFormat})}"
+                <a class="button" th:href="@{/instructor/sessions/{id}/report/download(id=${reportSession.sessionId},format=${reportFormat})}"
                    th:text="'Descargar ' + ${reportFormat}">Descargar</a>
             </li>
         </ul>
-        <p>Si nadie registró asistencia en esta sesión, no habrá archivo para descargar.</p>
+        <p>El archivo incluye a todos los inscritos del curso: quienes faltaron aparecen con <code>attended = no</code>.</p>
+        <p><a th:href="@{/instructor/courses}">Volver a mis cursos</a></p>
     </main>
 </body>
 </html>

@@ -15,12 +15,6 @@ import java.util.Optional;
  *   <li>Salida: {@code Optional<CurrentToken>} — crea en api {@code record CurrentToken(String value, Instant expiresAt)}; vacío si la sesión no existe, está cerrada o no es del instructor.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear {@code CurrentToken} en este paquete.</li>
- *   <li>Declarar {@code Optional<CurrentToken> currentToken(long sessionId, String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

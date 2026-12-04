@@ -4,7 +4,7 @@
   Responsabilidad SOLID: archivo de configuración; no contiene lógica.
   Notas:
     - Spring Boot 3 + Spring Modulith (verificación de límites entre módulos).
-    - PostgreSQL por defecto y H2 para dev/pruebas: el código no depende del motor.
+    - PostgreSQL por defecto y H2 para pruebas y para el perfil Maven "dev": el código no depende del motor.
     - Checkstyle se ejecuta en la fase "validate": si una regla falla, el build falla.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -29,6 +29,7 @@
         <java.version>21</java.version>
         <spring-modulith.version>1.4.3</spring-modulith.version>
         <zxing.version>3.5.3</zxing.version>
+        <commons-csv.version>1.14.1</commons-csv.version>
         <archunit.version>1.4.1</archunit.version>
         <checkstyle-plugin.version>3.6.0</checkstyle-plugin.version>
         <checkstyle.version>10.26.1</checkstyle.version>
@@ -55,10 +56,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.thymeleaf.extras</groupId>
-            <artifactId>thymeleaf-extras-springsecurity6</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -93,16 +90,25 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- H2 solo para pruebas; para el perfil dev se agrega con el perfil Maven "dev" (abajo).
+             SECURITY: así no queda empaquetado en el .jar de producción. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <scope>runtime</scope>
+            <scope>test</scope>
         </dependency>
 
         <!-- Monolito modular -->
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-starter-core</artifactId>
+        </dependency>
+
+        <!-- Lectura de CSV (comillas, separador ; de Excel en español, BOM) -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-csv</artifactId>
+            <version>${commons-csv.version}</version>
         </dependency>
 
         <!-- Imagen del QR -->
@@ -147,6 +153,25 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <!-- Desarrollo local con H2: mvn spring-boot:run -Pdev
+             (activa también el perfil de Spring "dev"; para dev,postgres agrega
+             -Dspring-boot.run.profiles=dev,postgres). -->
+        <profile>
+            <id>dev</id>
+            <properties>
+                <spring-boot.run.profiles>dev</spring-boot.run.profiles>
+            </properties>
+            <dependencies>
+                <dependency>
+                    <groupId>com.h2database</groupId>
+                    <artifactId>h2</artifactId>
+                    <scope>runtime</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <build>
         <plugins>

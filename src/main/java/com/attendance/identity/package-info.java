@@ -11,11 +11,6 @@
  *   <li>Expone (api): {@code GetCurrentUserUseCase}, {@code CurrentUser}, {@code InstructorDirectory}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Implementar primero {@code domain}, luego {@code application}, por último {@code infrastructure/security}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code shared} únicamente. No depende de ningún otro módulo.</li>

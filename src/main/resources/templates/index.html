@@ -1,19 +1,14 @@
 <!DOCTYPE html>
 <!--
 Propósito: página pública de inicio.
-  Modelo esperado: institutionName (desde AttendanceProperties; agrégalo con un @ControllerAdvice
-  en shared o en identity para no repetirlo en cada controlador).
-  Pasos:
-    1. Mostrar el nombre de la institución (nunca escrito a mano: viene de configuración).
-    2. Si no hay sesión: botón "Iniciar sesión" → /oauth2/authorization/oidc.
-    3. Si hay sesión y es INSTRUCTOR: enlace a /instructor/courses.
-    4. Si es PARTICIPANT: texto "Escanea el QR que proyecta tu instructor".
-    5. Si hay sesión: botón "Cerrar sesión" (POST /logout; th:action agrega el token CSRF).
-  Modelo: institutionName (InstitutionModelAdvice) y currentUser (HomeController, solo si hay sesión).
+  Modelo: institutionName (InstitutionModelAdvice), loginPath (LoginLinkAdvice), currentUser
+  (HomeController, solo si hay sesión) y, tras un login fallido, loginError y allowedDomains.
+  - Sin sesión: botón "Iniciar sesión" (loginPath).
+  - Instructor: enlace a /instructor/courses. Participante: "Escanea el QR que proyecta tu instructor".
+  - Con sesión: botón "Cerrar sesión" (POST /logout; th:action agrega el token CSRF).
   El rol no es una authority de Spring Security, por eso se decide con currentUser.instructor.
   Depende de: HomeController.
 -->
-
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -46,7 +41,7 @@ Propósito: página pública de inicio.
 
         <section th:if="${currentUser == null}">
             <p>Inicia sesión con tu cuenta institucional para registrar tu asistencia.</p>
-            <a class="button" th:href="@{/oauth2/authorization/oidc}">Iniciar sesión</a>
+            <a class="button" th:href="@{${loginPath}}">Iniciar sesión</a>
         </section>
 
         <section th:unless="${currentUser == null}">

@@ -1,7 +1,12 @@
 package com.attendance.enrollment.infrastructure.persistence;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Component;
 
@@ -20,15 +25,9 @@ import com.attendance.enrollment.domain.Participant;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>Entrada/salida: las del puerto, siempre en tipos de dominio.</li>
+ *   <li>Las consultas {@code IN (...)} se parten en grupos para no superar el límite de parámetros
+ *       de la base con archivos grandes.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements EnrollmentRepository}.</li>
- *   <li>Constructor con los tres repositorios Spring Data.</li>
- *   <li>Cada método: llamar al repositorio y convertir con {@code EnrollmentMapper}.</li>
- *   <li>{@code enroll}: comprobar existencia antes de insertar (la PK es la defensa final).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -38,6 +37,8 @@ import com.attendance.enrollment.domain.Participant;
  */
 @Component
 public class EnrollmentPersistenceAdapter implements EnrollmentRepository {
+
+    private static final int IN_CLAUSE_CHUNK = 1000;
 
     private final ParticipantSpringDataRepository participants;
     private final CourseSpringDataRepository courses;
@@ -61,27 +62,50 @@ public class EnrollmentPersistenceAdapter implements EnrollmentRepository {
     }
 
     @Override
-    public Participant saveParticipantIfAbsent(Participant participant) {
-        final ParticipantJpaEntity entity = participants.findByEmail(participant.email())
-                .orElseGet(() -> participants.save(EnrollmentMapper.toJpa(participant)));
-        return EnrollmentMapper.toDomain(entity);
+    public boolean hasCourses(String instructorEmail) {
+        return courses.existsByInstructorEmail(instructorEmail);
     }
 
     @Override
-    public Course saveCourseIfAbsent(Course course) {
-        final CourseJpaEntity entity = courses.findByCodeAndGroupCode(course.code(), course.group())
-                .orElseGet(() -> courses.save(EnrollmentMapper.toJpa(course)));
-        return EnrollmentMapper.toDomain(entity);
+    public List<Course> findCoursesByCodes(Collection<String> codes) {
+        return inChunks(codes, courses::findByCodeIn).stream().map(EnrollmentMapper::toDomain).toList();
     }
 
     @Override
-    public boolean enroll(Enrollment enrollment) {
-        final EnrollmentJpaEntity.Key key =
-                new EnrollmentJpaEntity.Key(enrollment.participantId(), enrollment.courseId());
-        if (enrollments.existsById(key)) {
-            return false;
-        }
-        enrollments.save(new EnrollmentJpaEntity(enrollment.participantId(), enrollment.courseId()));
-        return true;
+    public List<Participant> findParticipantsByEmails(Collection<String> emails) {
+        return inChunks(emails, participants::findByEmailIn).stream().map(EnrollmentMapper::toDomain).toList();
+    }
+
+    @Override
+    public Course saveCourse(Course course) {
+        return EnrollmentMapper.toDomain(courses.save(EnrollmentMapper.toJpa(course)));
+    }
+
+    @Override
+    public Participant saveParticipant(Participant participant) {
+        return EnrollmentMapper.toDomain(participants.save(EnrollmentMapper.toJpa(participant)));
+    }
+
+    @Override
+    public int enrollAll(Collection<Enrollment> toEnroll) {
+        final List<Long> courseIds = toEnroll.stream().map(Enrollment::courseId).distinct().toList();
+        final Set<EnrollmentJpaEntity.Key> existing = inChunks(courseIds, enrollments::findByCourseIdIn).stream()
+                .map(EnrollmentJpaEntity::getId)
+                .collect(Collectors.toSet());
+        final List<EnrollmentJpaEntity> created = toEnroll.stream()
+                .map(enrollment -> new EnrollmentJpaEntity(enrollment.participantId(), enrollment.courseId()))
+                .filter(entity -> !existing.contains(entity.getId()))
+                .toList();
+        // Flush aquí: un choque con otra importación aparece ya, no al confirmar la transacción.
+        enrollments.saveAllAndFlush(created);
+        return created.size();
+    }
+
+    private static <T, R> List<R> inChunks(Collection<T> values, Function<List<T>, List<R>> query) {
+        final List<T> list = List.copyOf(values);
+        return IntStream.iterate(0, start -> start < list.size(), start -> start + IN_CLAUSE_CHUNK)
+                .mapToObj(start -> query.apply(list.subList(start, Math.min(start + IN_CLAUSE_CHUNK, list.size()))))
+                .flatMap(List::stream)
+                .toList();
     }
 }

@@ -1,16 +1,12 @@
 <!DOCTYPE html>
 <!--
 Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y contador de asistentes.
-  Modelo esperado: sessionId, course (CourseSummary), windowSeconds.
-  Pasos:
-    1. <img id="qr"> apuntando a /instructor/sessions/{id}/qr.png.
-    2. Pasar datos al JS con atributos data-* (data-qr-url, data-count-url, data-window-seconds),
-       no con variables globales.
-    3. Elemento para la cuenta regresiva y otro para el contador.
-    4. Formulario POST /instructor/sessions/{id}/close → "Cerrar sesión".
-    5. Cargar /js/qr-rotator.js con th:src.
+  Modelo: sessionId y windowSeconds.
+  Los datos para qr-rotator.js van en atributos data-* (sin variables globales ni scripts en línea, que
+  la Content-Security-Policy bloquearía). #connection-status muestra los avisos de conexión o de fin
+  de la sesión.
   SECURITY: la página no contiene el secreto; solo la imagen del token ya firmado.
-  Depende de: SessionController, AttendanceController (contador), qr-rotator.js.
+  Depende de: SessionController, AttendeeCountController (contador), qr-rotator.js.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -30,6 +26,8 @@ Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y c
         </h1>
         <img id="qr" th:src="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}" alt="Código QR de asistencia">
         <div class="stats">
+            <!-- Avisos de qr-rotator.js: sin conexión (sigue rotando y reintenta) o sesión terminada. -->
+            <p id="connection-status" class="message message-warn" role="status" hidden></p>
             <p>El código cambia en <strong id="countdown" th:text="${windowSeconds}">0</strong> segundos</p>
             <!-- aria-live: un lector de pantalla anuncia cuando llega un asistente nuevo. -->
             <p>Asistentes <strong id="count" aria-live="polite">0</strong></p>

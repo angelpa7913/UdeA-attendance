@@ -17,13 +17,6 @@ import java.time.Instant;
  *   <li>{@code Instant end(long windowSeconds)} → para la cuenta regresiva.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Validar {@code windowSeconds > 0}.</li>
- *   <li>Ventanas futuras NO son válidas (number &gt; current → false).</li>
- *   <li>Probar con instantes fijos en {@code QrTokenTest}/{@code ValidateTokenServiceTest}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada (solo {@code java.time}).</li>

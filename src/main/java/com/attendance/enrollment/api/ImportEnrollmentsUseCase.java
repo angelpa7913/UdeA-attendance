@@ -16,12 +16,6 @@ import java.io.InputStream;
  *   <li>Salida: un record de resumen (crea {@code ImportSummary(int imported, int skipped, List<String> errors)} en api).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear el record {@code ImportSummary} en este paquete.</li>
- *   <li>Declarar {@code ImportSummary importEnrollments(String sourceType, InputStream data, String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

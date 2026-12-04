@@ -21,13 +21,6 @@ import jakarta.persistence.Table;
  *   <li>Campos: {@code id}, {@code courseId}, {@code instructorEmail}, {@code secret}, {@code openedAt}, {@code closedAt} (nullable).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Entity}, {@code @Table(name = "sessions")}.</li>
- *   <li>{@code courseId} es un número, no una relación JPA a {@code CourseJpaEntity} (cada módulo es dueño de sus tablas).</li>
- *   <li>Constructor protegido sin argumentos y getters.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Jakarta Persistence</li>

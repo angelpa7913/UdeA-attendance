@@ -26,16 +26,6 @@ import com.tngtech.archunit.lang.ArchRule;
  * importOptions = ImportOption.DoNotIncludeTests.class)}.
  * Salida: la prueba pasa o lista las violaciones.
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Cambiar los métodos por campos {@code @ArchTest static final ArchRule ...} (o mantener
- *       métodos que llamen {@code rule.check(classes)}).</li>
- *   <li>Usar {@code noClasses().that().resideInAPackage("..domain..")} para las reglas de dominio.</li>
- *   <li>Usar {@code ..infrastructure.web..} y {@code ..infrastructure.persistence..} para controladores.</li>
- *   <li>Quitar {@code @Disabled} a medida que existan las clases (una regla sin clases falla:
- *       usa {@code .allowEmptyShould(true)} mientras tanto).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * {@code archunit-junit5}. No levanta el contexto de Spring.
  */

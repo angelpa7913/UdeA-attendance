@@ -9,14 +9,8 @@ package com.attendance.enrollment.domain;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Componentes sugeridos: {@code long participantId}, {@code long courseId}.</li>
+ *   <li>Componentes: {@code long participantId}, {@code long courseId}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar los componentes.</li>
- *   <li>Constructor compacto: ids positivos.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

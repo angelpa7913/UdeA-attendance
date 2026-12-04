@@ -16,12 +16,6 @@ import com.attendance.attendance.domain.AttendanceRecord;
  *   <li>{@code long countBySession(long sessionId)}</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar los métodos.</li>
- *   <li>Documentar que {@code save} debe ser seguro ante carreras: la PK {@code (session_id, participant_id)} es la defensa final.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code AttendanceRecord}</li>

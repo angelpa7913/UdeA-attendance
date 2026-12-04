@@ -1,14 +1,8 @@
 <!DOCTYPE html>
 <!--
-Propósito: lo que ve el participante después de escanear.
-  Modelo esperado: messageKey o status (derivado del RegistrationResult con switch en el controlador).
-  Pasos:
-    1. Registered → "Asistencia registrada" con la hora.
-    2. InvalidToken → "QR inválido o vencido, escanea de nuevo".
-    3. SessionClosed → "La sesión ya fue cerrada".
-    4. NotEnrolled → "No estás inscrito en este curso".
-    5. AlreadyRegistered → "Ya habías registrado tu asistencia".
-    6. Diseño para móvil (es donde se abre).
+Propósito: lo que ve el participante después de escanear (diseño para móvil).
+  Modelo: status (registered | already | invalid | closed | not-enrolled, derivado de RegistrationResult
+  en AttendanceController) y, si se registró, registeredAt (ya en la zona attendance.time-zone).
   SECURITY: no mostrar el token ni detalles técnicos del fallo.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">

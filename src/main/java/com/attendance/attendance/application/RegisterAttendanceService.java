@@ -2,7 +2,6 @@ package com.attendance.attendance.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -28,17 +27,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Entrada: token crudo, correo del participante.</li>
  *   <li>Salida: {@code RegistrationResult}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code ValidateTokenUseCase}, {@code CheckEnrollmentUseCase}, {@code AttendanceRepository}, {@code Clock}.</li>
- *   <li>{@code validate(token)} vacío → {@code InvalidToken}.</li>
- *   <li>{@code !validated.open()} → {@code SessionClosed}.</li>
- *   <li>{@code findParticipantId(email, courseId)} vacío → {@code NotEnrolled}.</li>
- *   <li>{@code exists(...)} → {@code AlreadyRegistered}.</li>
- *   <li>{@code save(new AttendanceRecord(..., clock.instant()))}; si devuelve false (carrera) → {@code AlreadyRegistered}; si no → {@code Registered}.</li>
- *   <li>Cada paso es un retorno temprano: sin {@code if} anidados.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -68,32 +56,29 @@ public class RegisterAttendanceService implements RegisterAttendanceUseCase {
     }
 
     @Override
-    public RegistrationResult register(String rawToken, String participantEmail) {
-        return register(rawToken, participantEmail, clock.instant());
-    }
-
-    @Override
     public RegistrationResult register(String rawToken, String participantEmail, Instant scannedAt) {
         if (!isWithinLoginGrace(scannedAt)) {
             return new RegistrationResult.InvalidToken();
         }
-        final Optional<ValidatedSession> validated = validateToken.validateAt(rawToken, scannedAt);
-        if (validated.isEmpty()) {
-            return new RegistrationResult.InvalidToken();
-        }
-        if (!validated.get().open()) {
+        return validateToken.validateAt(rawToken, scannedAt)
+                .map(session -> registerIn(session, participantEmail))
+                .orElseGet(RegistrationResult.InvalidToken::new);
+    }
+
+    private RegistrationResult registerIn(ValidatedSession session, String participantEmail) {
+        if (!session.open()) {
             return new RegistrationResult.SessionClosed();
         }
-        final long sessionId = validated.get().sessionId();
-        final Optional<Long> participantId =
-                checkEnrollment.findParticipantId(participantEmail, validated.get().courseId());
-        if (participantId.isEmpty()) {
-            return new RegistrationResult.NotEnrolled();
-        }
-        if (attendanceRepository.exists(sessionId, participantId.get())) {
+        return checkEnrollment.findParticipantId(participantEmail, session.courseId())
+                .map(participantId -> registerParticipant(session.sessionId(), participantId))
+                .orElseGet(RegistrationResult.NotEnrolled::new);
+    }
+
+    private RegistrationResult registerParticipant(long sessionId, long participantId) {
+        if (attendanceRepository.exists(sessionId, participantId)) {
             return new RegistrationResult.AlreadyRegistered();
         }
-        return save(sessionId, participantId.get());
+        return save(sessionId, participantId);
     }
 
     // SECURITY: acota cuánto puede "estirarse" la vigencia de un token escaneado sin sesión.

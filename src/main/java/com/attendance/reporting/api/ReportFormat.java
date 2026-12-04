@@ -12,11 +12,6 @@ package com.attendance.reporting.api;
  *   <li>Valores: {@code CSV} (extensible).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Opcional: guardar en cada valor la extensión y el content type ({@code csv}, {@code text/csv}).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

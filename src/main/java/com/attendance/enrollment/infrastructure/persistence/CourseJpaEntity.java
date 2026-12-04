@@ -19,13 +19,6 @@ import jakarta.persistence.Table;
  *   <li>Campos: {@code id}, {@code code}, {@code groupCode} ({@code group} es palabra reservada en SQL), {@code name}, {@code instructorEmail}; UNIQUE(code, group_code).</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Anotar con {@code @Entity} y {@code @Table(name = "courses")}.</li>
- *   <li>Constructor protegido sin argumentos (lo exige JPA) y getters; evitar setters públicos innecesarios.</li>
- *   <li>Los nombres de columna deben coincidir con la migración Flyway (snake_case).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Jakarta Persistence. Nada de otros módulos.</li>

@@ -1,4 +1,4 @@
-package com.attendance.identity.domain;
+package com.attendance.identity.api;
 
 /**
  * <h2>Propósito</h2>
@@ -11,11 +11,6 @@ package com.attendance.identity.domain;
  * <ul>
  *   <li>Valores: {@code PARTICIPANT}, {@code INSTRUCTOR}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Ya declarado. Si Spring Security necesita la autoridad, agregar un método {@code authority()} que devuelva {@code "ROLE_" + name()}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

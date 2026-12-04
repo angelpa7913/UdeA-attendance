@@ -1,5 +1,7 @@
 package com.attendance.enrollment.infrastructure.persistence;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,14 +17,8 @@ import org.springframework.data.repository.query.Param;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Métodos sugeridos: consulta con JOIN a participants por email y course_id.</li>
+ *   <li>Métodos: consulta con JOIN a participants por email y course_id.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Extender {@code JpaRepository<EnrollmentJpaEntity, ...>} con el tipo de id correcto.</li>
- *   <li>Preferir métodos derivados; si usas {@code @Query}, que sea JPQL (portable entre motores).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -38,4 +34,6 @@ public interface EnrollmentSpringDataRepository
             where p.id = e.participantId and p.email = :email and e.courseId = :courseId
             """)
     Optional<Long> findParticipantIdEnrolled(@Param("email") String email, @Param("courseId") long courseId);
+
+    List<EnrollmentJpaEntity> findByCourseIdIn(Collection<Long> courseIds);
 }

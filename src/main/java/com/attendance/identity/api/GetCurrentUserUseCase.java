@@ -16,11 +16,6 @@ import java.util.Optional;
  *   <li>Salida: {@code Optional<CurrentUser>} (vacío si no hay sesión). Nunca null.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code Optional<CurrentUser> currentUser();}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code CurrentUser}</li>

@@ -47,8 +47,8 @@ public class HomeController {
         this.properties = properties;
     }
 
-    // El rol no es una authority de Spring Security (lo calcula GetCurrentUserService), por eso la
-    // plantilla decide con currentUser y no con sec:authorize="hasRole(...)".
+    // La plantilla decide con currentUser.instructor (no con sec:authorize) para no depender de Spring
+    // Security en las vistas.
     // SECURITY: loginError solo se compara contra códigos conocidos en la plantilla; nunca se imprime.
     @GetMapping("/")
     public String home(@RequestParam(name = LOGIN_ERROR, required = false) String loginError, Model model) {

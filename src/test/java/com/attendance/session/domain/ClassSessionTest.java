@@ -1,10 +1,10 @@
 package com.attendance.session.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +52,19 @@ class ClassSessionTest {
         assertThat(openSession().close(now, MAX).closedAt()).contains(now);
     }
 
+    @Test
+    void rejectsInvalidDataWhereItIsCreated() {
+        assertThatThrownBy(() -> ClassSession.open(0L, "profe@x.com", "secreto", OPENED_AT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ClassSession.open(9L, "profe@x.com", " ", OPENED_AT))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ClassSession.open(9L, "profe@x.com", "secreto", null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> ClassSession.open(9L, "sin-arroba", "secreto", OPENED_AT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private static ClassSession openSession() {
-        return ClassSession.restore(1L, 9L, "profe@x.com", "secreto", OPENED_AT, Optional.empty());
+        return ClassSession.restore(1L, 9L, "profe@x.com", "secreto", OPENED_AT, null);
     }
 }

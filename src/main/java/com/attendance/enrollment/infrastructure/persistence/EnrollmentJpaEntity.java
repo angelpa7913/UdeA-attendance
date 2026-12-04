@@ -3,6 +3,8 @@ package com.attendance.enrollment.infrastructure.persistence;
 import java.io.Serializable;
 import java.util.Objects;
 
+import org.springframework.data.domain.Persistable;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -18,15 +20,10 @@ import jakarta.persistence.Table;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Campos: PK compuesta ({@code participantId}, {@code courseId}) con {@code @IdClass} o {@code @EmbeddedId}.</li>
+ *   <li>Campos: PK compuesta ({@code participantId}, {@code courseId}) con {@code @IdClass}.</li>
+ *   <li>Siempre es nueva ({@code isNew() = true}): el adaptador solo la guarda si no existía, y así
+ *       Spring Data hace un INSERT directo en lugar de un SELECT + INSERT por fila.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Anotar con {@code @Entity} y {@code @Table(name = "enrollments")}.</li>
- *   <li>Constructor protegido sin argumentos (lo exige JPA) y getters; evitar setters públicos innecesarios.</li>
- *   <li>Los nombres de columna deben coincidir con la migración Flyway (snake_case).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -36,7 +33,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "enrollments")
 @IdClass(EnrollmentJpaEntity.Key.class)
-public class EnrollmentJpaEntity {
+public class EnrollmentJpaEntity implements Persistable<EnrollmentJpaEntity.Key> {
 
     @Id
     @Column(name = "participant_id")
@@ -60,6 +57,16 @@ public class EnrollmentJpaEntity {
 
     public Long getCourseId() {
         return courseId;
+    }
+
+    @Override
+    public Key getId() {
+        return new Key(participantId, courseId);
+    }
+
+    @Override
+    public boolean isNew() {
+        return true;
     }
 
     /** Clave primaria compuesta de la inscripción. */

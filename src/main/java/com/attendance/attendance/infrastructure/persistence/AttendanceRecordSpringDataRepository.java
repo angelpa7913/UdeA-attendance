@@ -15,11 +15,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
  *   <li>{@code boolean existsBySessionIdAndParticipantId(long, long)}</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Extender {@code JpaRepository<AttendanceRecordJpaEntity, AttendanceRecordId>}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code AttendanceRecordJpaEntity}</li>

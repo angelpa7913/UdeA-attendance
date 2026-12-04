@@ -2,7 +2,7 @@ package com.attendance.enrollment.infrastructure.identity;
 
 import org.springframework.stereotype.Component;
 
-import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
+import com.attendance.enrollment.api.CheckInstructorUseCase;
 import com.attendance.identity.api.InstructorDirectory;
 
 /**
@@ -18,33 +18,23 @@ import com.attendance.identity.api.InstructorDirectory;
  *   <li>Salida: {@code boolean}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements InstructorDirectory}.</li>
- *   <li>Constructor con {@code ListInstructorCoursesUseCase}.</li>
- *   <li>Devolver {@code !coursesOf(email).isEmpty()}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code identity.api.InstructorDirectory}</li>
- *   <li>{@code ListInstructorCoursesUseCase} (api propia)</li>
+ *   <li>{@code CheckInstructorUseCase} (api propia)</li>
  * </ul>
- *
- * <h2>Notas</h2>
- * Archivo agregado respecto al CONTEXTO: resuelve el rol sin crear un ciclo identity ↔ enrollment.<br>
  */
 @Component
 public class EnrollmentInstructorDirectory implements InstructorDirectory {
 
-    private final ListInstructorCoursesUseCase listInstructorCourses;
+    private final CheckInstructorUseCase checkInstructor;
 
-    public EnrollmentInstructorDirectory(ListInstructorCoursesUseCase listInstructorCourses) {
-        this.listInstructorCourses = listInstructorCourses;
+    public EnrollmentInstructorDirectory(CheckInstructorUseCase checkInstructor) {
+        this.checkInstructor = checkInstructor;
     }
 
     @Override
     public boolean isInstructor(String email) {
-        return !listInstructorCourses.coursesOf(email).isEmpty();
+        return checkInstructor.hasCourses(email);
     }
 }

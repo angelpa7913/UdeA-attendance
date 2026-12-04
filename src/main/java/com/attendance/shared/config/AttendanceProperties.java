@@ -1,11 +1,15 @@
 package com.attendance.shared.config;
 
 import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
+
+import com.attendance.shared.domain.EmailAddress;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -27,29 +31,19 @@ import jakarta.validation.constraints.PositiveOrZero;
  *
  * <h2>Entradas / salidas</h2>
  * Entrada: propiedades {@code attendance.*} que Spring enlaza al arrancar.
- * Salida (sugerida):
+ * Salida:
  * <ul>
  *   <li>{@code String institutionName()}</li>
  *   <li>{@code List<String> allowedEmailDomains()}</li>
- *   <li>{@code Qr qr()} con {@code int windowSeconds()}, {@code int toleranceWindows()} y
- *       {@code int loginGraceSeconds()}</li>
+ *   <li>{@code Qr qr()} con {@code int windowSeconds()}, {@code int toleranceWindows()},
+ *       {@code int loginGraceSeconds()} e {@code int imageSize()}</li>
  *   <li>{@code List<String> instructorEmails()}: opcional. Correos que tienen rol de instructor aunque
  *       aún no tengan cursos (así pueden importar el primero). Nunca es {@code null}.</li>
  *   <li>{@code Session session()} con {@code int maxDurationMinutes()}: duración máxima de una sesión
  *       de asistencia abierta.</li>
+ *   <li>{@code ZoneId timeZone()}: zona en la que se muestran las horas al usuario (reporte y pantalla
+ *       del participante). Opcional: si falta, UTC. En la base de datos todo se guarda en UTC.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Anotar con {@code @ConfigurationProperties(prefix = "attendance")} y {@code @Validated}
- *       (ya se registra gracias a {@code @ConfigurationPropertiesScan}).</li>
- *   <li>Agregar los componentes: {@code @NotBlank institutionName},
- *       {@code @NotEmpty List<String> allowedEmailDomains}, {@code @Valid @NotNull Qr qr}.</li>
- *   <li>Crear un record anidado {@code Qr(@Positive int windowSeconds, @PositiveOrZero int toleranceWindows)}.</li>
- *   <li>Constructor compacto: copiar la lista con {@code List.copyOf} (inmutable) y normalizar
- *       los dominios a minúsculas.</li>
- *   <li>Si falta un valor, la app no debe arrancar (eso lo logra {@code @Validated}).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * Spring Boot (enlace de propiedades) y Jakarta Validation. Ningún módulo.
@@ -63,7 +57,8 @@ public record AttendanceProperties(
         @NotEmpty List<@NotBlank String> allowedEmailDomains,
         @Valid @NotNull Qr qr,
         List<String> instructorEmails,
-        @Valid @NotNull Session session) {
+        @Valid @NotNull Session session,
+        ZoneId timeZone) {
 
     public AttendanceProperties {
         // Si falta la lista se deja en null para que @NotEmpty dé un mensaje claro al arrancar.
@@ -73,6 +68,7 @@ public record AttendanceProperties(
                     .toList();
         }
         instructorEmails = normalizeOptional(instructorEmails);
+        timeZone = timeZone == null ? ZoneOffset.UTC : timeZone;
     }
 
     // Lista opcional: si falta o viene vacía desde una variable de entorno, queda vacía (sin blancos).
@@ -82,18 +78,19 @@ public record AttendanceProperties(
         }
         return values.stream()
                 .filter(value -> value != null && !value.isBlank())
-                .map(value -> value.strip().toLowerCase(Locale.ROOT))
+                .map(EmailAddress::normalize)
                 .toList();
     }
 
     /**
      * @param windowSeconds     cada cuántos segundos cambia el QR
      * @param toleranceWindows  ventanas anteriores aceptadas (latencia al escanear)
-     * @param loginGraceSeconds plazo para iniciar sesión tras escanear sin sesión: el token se valida
-     *                          contra el instante del escaneo, no contra el del regreso del login
+     * @param loginGraceSeconds plazo entre el escaneo y la confirmación (incluido el login si hacía
+     *                          falta): el token se valida contra el instante del escaneo
+     * @param imageSize         lado en píxeles de la imagen del QR
      */
     public record Qr(@Positive int windowSeconds, @PositiveOrZero int toleranceWindows,
-            @Positive int loginGraceSeconds) {
+            @Positive int loginGraceSeconds, @Positive int imageSize) {
     }
 
     /**

@@ -6,11 +6,8 @@ spring:
   application:
     name: attendance
 
-  # Carga el .env de la raíz del proyecto (formato KEY=valor, compatible con .properties).
-  # "optional:" evita fallar donde no existe (producción). La ruta es relativa al directorio de ejecución.
-  # SECURITY: .env está en .gitignore; las variables de entorno reales tienen prioridad sobre este archivo.
-  config:
-    import: "optional:file:.env[.properties]"
+  # El .env solo se carga en los perfiles dev y postgres (ver application-dev.yml).
+  # SECURITY: en producción la configuración viene únicamente de variables de entorno.
 
   # SECURITY: credenciales solo por variables de entorno (.env.example)
   datasource:
@@ -37,7 +34,7 @@ spring:
     oauth2:
       client:
         registration:
-          # "oidc" es un id neutral: el proveedor real lo define OIDC_ISSUER_URI
+          # "oidc" es un id neutral (SecurityConfig.REGISTRATION_ID): el proveedor real lo define OIDC_ISSUER_URI
           oidc:
             client-id: ${OIDC_CLIENT_ID}
             client-secret: ${OIDC_CLIENT_SECRET}   # SECURITY
@@ -50,18 +47,27 @@ spring:
 
 attendance:
   institution-name: "Universidad de Antioquia"
+  # Zona horaria en la que se muestran las horas (reporte CSV y pantalla del participante).
+  # En la base de datos todo se guarda en UTC.
+  time-zone: ${ATTENDANCE_TIME_ZONE:America/Bogota}
   allowed-email-domains:
     - udea.edu.co
   # Correos con rol de instructor aunque aún no tengan cursos, separados por comas. Sin esto, en una
   # base vacía nadie podría importar el primer curso. Después basta con tener cursos a su nombre.
   # SECURITY: quien esté aquí puede crear cursos e inscribir participantes.
   instructor-emails: ${INSTRUCTOR_EMAILS:}
+  login:
+    # SECURITY: solo entran correos que el proveedor marca como verificados (email_verified=true).
+    # Google siempre envía el claim. Ponerlo en false solo con un proveedor que no lo envía y que no
+    # deja a los usuarios editar su correo.
+    require-verified-email: true
   qr:
     window-seconds: 20          # cada cuánto cambia el QR
     tolerance-windows: 1        # ventanas anteriores aceptadas (latencia al escanear)
-    # Si el participante escanea sin sesión iniciada, tiene este plazo para terminar el login.
-    # SECURITY: alargarlo amplía el tiempo en que sirve un QR fotografiado por alguien sin sesión.
+    # Plazo entre el escaneo y el toque en "Registrar mi asistencia" (incluye el login si hacía falta).
+    # SECURITY: alargarlo amplía el tiempo en que sirve un QR fotografiado.
     login-grace-seconds: 120
+    image-size: 480             # lado en píxeles de la imagen del QR que se proyecta
   session:
     # Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor
     # olvide cerrarla. No hay tareas programadas: se calcula con el reloj cada vez que se consulta.

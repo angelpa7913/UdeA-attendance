@@ -1,5 +1,6 @@
 package com.attendance.enrollment.application.port.out;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,19 +18,13 @@ import com.attendance.enrollment.domain.Participant;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Métodos sugeridos:</li>
- *   <li>{@code Optional<Long> findParticipantIdEnrolled(String email, long courseId)}</li>
- *   <li>{@code List<Course> findCoursesByInstructor(String email)}</li>
- *   <li>{@code Participant saveParticipantIfAbsent(Participant p)} (por email)</li>
- *   <li>{@code Course saveCourseIfAbsent(Course c)} (por código+grupo)</li>
- *   <li>{@code boolean enroll(Enrollment e)} (false si ya existía)</li>
+ *   <li>Consultas: {@code findParticipantIdEnrolled}, {@code findCoursesByInstructor}, {@code hasCourses}.</li>
+ *   <li>Importación por lotes: {@code findCoursesByCodes} y {@code findParticipantsByEmails} cargan de una
+ *       vez lo que ya existe; {@code saveCourse}/{@code saveParticipant} guardan lo nuevo;
+ *       {@code enrollAll} inscribe y devuelve cuántas inscripciones eran nuevas.</li>
+ *   <li>Una carrera con otra importación simultánea termina en
+ *       {@code org.springframework.dao.DataIntegrityViolationException} (restricciones UNIQUE/PK).</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar los métodos con tipos de dominio (nunca entidades JPA).</li>
- *   <li>Nunca devolver null: {@code Optional} o listas vacías.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -42,10 +37,19 @@ public interface EnrollmentRepository {
 
     List<Course> findCoursesByInstructor(String email);
 
-    Participant saveParticipantIfAbsent(Participant participant);
+    /** ¿El correo es instructor de al menos un curso? Sin cargar los cursos. */
+    boolean hasCourses(String instructorEmail);
 
-    Course saveCourseIfAbsent(Course course);
+    /** Cursos cuyo código está en la lista (de cualquier grupo). */
+    List<Course> findCoursesByCodes(Collection<String> codes);
 
-    /** Devuelve {@code false} si la inscripción ya existía. */
-    boolean enroll(Enrollment enrollment);
+    /** Participantes cuyo correo (normalizado) está en la lista. */
+    List<Participant> findParticipantsByEmails(Collection<String> emails);
+
+    Course saveCourse(Course course);
+
+    Participant saveParticipant(Participant participant);
+
+    /** Guarda las inscripciones que no existían y devuelve cuántas eran nuevas. */
+    int enrollAll(Collection<Enrollment> enrollments);
 }

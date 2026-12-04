@@ -22,12 +22,6 @@ import com.attendance.enrollment.domain.Course;
  *   <li>Salida: {@code List<CourseSummary>}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code EnrollmentRepository}.</li>
- *   <li>Consultar y mapear cada {@code Course} a {@code CourseSummary}; lista inmutable ({@code toList()}).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code EnrollmentRepository} (port.out)</li>

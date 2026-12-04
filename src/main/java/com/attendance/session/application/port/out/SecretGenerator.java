@@ -9,13 +9,9 @@ package com.attendance.session.application.port.out;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Salida: {@code String newSecret()} (Base64).</li>
+ *   <li>Salida: {@code String newSecret()}: bytes aleatorios codificados en Base64 estándar. Es parte
+ *       del contrato: {@code TokenSigner} decodifica el Base64 y firma con esos bytes.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar el método.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

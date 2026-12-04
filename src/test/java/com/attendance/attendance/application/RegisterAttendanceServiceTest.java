@@ -37,13 +37,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Salida: aserciones sobre el resultado.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear los dobles de prueba (mocks o fakes en memoria) de cada puerto.</li>
- *   <li>Usar {@code Clock.fixed(...)} cuando el tiempo importe.</li>
- *   <li>Implementar cada escenario y quitar {@code @Disabled}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code RegisterAttendanceService}</li>
@@ -62,8 +55,8 @@ class RegisterAttendanceServiceTest {
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final int LOGIN_GRACE_SECONDS = 120;
     private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS), List.of(),
-            new AttendanceProperties.Session(240));
+            List.of("x.com"), new AttendanceProperties.Qr(20, 1, LOGIN_GRACE_SECONDS, 480), List.of(),
+            new AttendanceProperties.Session(240), ZoneOffset.UTC);
 
     private final ValidateTokenUseCase validateToken = mock(ValidateTokenUseCase.class);
     private final CheckEnrollmentUseCase checkEnrollment = mock(CheckEnrollmentUseCase.class);
@@ -75,7 +68,7 @@ class RegisterAttendanceServiceTest {
     void returnsInvalidTokenWhenValidationFails() {
         when(validateToken.validateAt(TOKEN, NOW)).thenReturn(Optional.empty());
 
-        assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.InvalidToken.class);
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isInstanceOf(RegistrationResult.InvalidToken.class);
         verifyNoInteractions(checkEnrollment);
     }
 
@@ -83,7 +76,7 @@ class RegisterAttendanceServiceTest {
     void returnsSessionClosedWhenSessionIsClosed() {
         session(false);
 
-        assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.SessionClosed.class);
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isInstanceOf(RegistrationResult.SessionClosed.class);
     }
 
     @Test
@@ -91,7 +84,7 @@ class RegisterAttendanceServiceTest {
         session(true);
         when(checkEnrollment.findParticipantId(EMAIL, COURSE_ID)).thenReturn(Optional.empty());
 
-        assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.NotEnrolled.class);
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isInstanceOf(RegistrationResult.NotEnrolled.class);
         verify(repository, never()).save(any());
     }
 
@@ -100,7 +93,7 @@ class RegisterAttendanceServiceTest {
         enrolled();
         when(repository.exists(SESSION_ID, PARTICIPANT_ID)).thenReturn(true);
 
-        assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.AlreadyRegistered.class);
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isInstanceOf(RegistrationResult.AlreadyRegistered.class);
         verify(repository, never()).save(any());
     }
 
@@ -109,7 +102,7 @@ class RegisterAttendanceServiceTest {
         enrolled();
         when(repository.save(any())).thenReturn(false);
 
-        assertThat(service.register(TOKEN, EMAIL)).isInstanceOf(RegistrationResult.AlreadyRegistered.class);
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isInstanceOf(RegistrationResult.AlreadyRegistered.class);
     }
 
     @Test
@@ -117,7 +110,7 @@ class RegisterAttendanceServiceTest {
         enrolled();
         when(repository.save(any())).thenReturn(true);
 
-        assertThat(service.register(TOKEN, EMAIL)).isEqualTo(new RegistrationResult.Registered(SESSION_ID, NOW));
+        assertThat(service.register(TOKEN, EMAIL, NOW)).isEqualTo(new RegistrationResult.Registered(SESSION_ID, NOW));
         verify(repository).save(new AttendanceRecord(SESSION_ID, PARTICIPANT_ID, NOW));
     }
 

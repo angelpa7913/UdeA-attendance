@@ -13,12 +13,6 @@ package com.attendance.session.api;
  *   <li>Salida: resultado tipado — crea en api un {@code sealed interface StartSessionResult} con {@code Started(long sessionId)}, {@code NotCourseOwner}, {@code AlreadyOpen(long sessionId)}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear {@code StartSessionResult} en este paquete.</li>
- *   <li>Declarar {@code StartSessionResult start(long courseId, String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

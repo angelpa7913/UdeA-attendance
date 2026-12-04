@@ -1,6 +1,6 @@
 /**
  * <h2>Propósito</h2>
- * Kernel compartido: piezas que todos los módulos pueden usar (error de negocio base, propiedades de configuración y reloj).
+ * Kernel compartido: piezas que todos los módulos pueden usar (objetos de valor de correo, propiedades de configuración y reloj).
  *
  * <h2>Responsabilidad SOLID</h2>
  * D: los módulos dependen de estas abstracciones mínimas en vez de depender entre sí.<br>
@@ -10,12 +10,6 @@
  * <ul>
  *   <li>Expone: {@code shared.domain} y {@code shared.config} a todos los módulos (por eso es OPEN).</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Ya está anotado como módulo OPEN: sus subpaquetes son visibles para todos.</li>
- *   <li>Nunca agregar aquí dependencias hacia otros módulos (shared no conoce a nadie).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

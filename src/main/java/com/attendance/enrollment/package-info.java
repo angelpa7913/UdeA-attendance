@@ -12,11 +12,6 @@
  *   <li>Implementa: {@code InstructorDirectory} de identity.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Implementar {@code domain} → {@code application} → {@code infrastructure/persistence} → {@code csv} → {@code web}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code shared}, {@code identity.api}.</li>

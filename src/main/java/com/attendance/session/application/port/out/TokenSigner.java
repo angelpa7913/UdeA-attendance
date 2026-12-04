@@ -13,12 +13,6 @@ package com.attendance.session.application.port.out;
  *   <li>{@code boolean verify(String data, String signature, String secret)}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar ambos métodos.</li>
- *   <li>// SECURITY: la implementación debe comparar en tiempo constante.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

@@ -10,12 +10,16 @@ import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequest
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestResolver;
 import org.springframework.security.web.SecurityFilterChain;
 
+import com.attendance.identity.api.Role;
+
 /**
  * <h2>Propósito</h2>
- * Configura Spring Security: rutas públicas y protegidas, login OAuth2/OIDC y logout.
+ * Configura Spring Security: rutas públicas y protegidas, login OAuth2/OIDC, logout y cabeceras
+ * (incluida la {@code Content-Security-Policy}).
  *
  * <h2>Responsabilidad SOLID</h2>
- * S: solo reglas de acceso HTTP. La autorización fina (¿es dueño del curso?) vive en los casos de uso.<br>
+ * S: solo reglas de acceso HTTP, incluido el rol para {@code /instructor/**}. La autorización fina
+ * (¿es dueño del curso?) vive en los casos de uso.<br>
  * O: el proveedor se define en YAML; aquí no aparece Google ni ningún otro.<br>
  *
  * <h2>Entradas / salidas</h2>
@@ -23,17 +27,6 @@ import org.springframework.security.web.SecurityFilterChain;
  *   <li>Entrada: {@code HttpSecurity}.</li>
  *   <li>Salida: bean {@code SecurityFilterChain}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Anotar con {@code @Configuration} y {@code @EnableWebSecurity}.</li>
- *   <li>Bean {@code SecurityFilterChain filterChain(HttpSecurity http, DomainRestrictedOidcUserService userService)}.</li>
- *   <li>Públicas: {@code /}, {@code /css/**}, {@code /js/**}, {@code /error}. Todo lo demás: autenticado.</li>
- *   <li>{@code oauth2Login(o -> o.userInfoEndpoint(u -> u.oidcUserService(userService)))}.</li>
- *   <li>Al iniciar sesión, volver a la URL original (así {@code /attend?t=...} continúa tras el login).</li>
- *   <li>// SECURITY: mantener CSRF activo para formularios POST (iniciar/cerrar sesión, importar CSV).</li>
- *   <li>// SECURITY: configurar logout que invalide la sesión HTTP.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -45,15 +38,26 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    /** Id del registro OIDC en {@code application.yml} ({@code spring.security.oauth2.client.registration.oidc}). */
+    public static final String REGISTRATION_ID = "oidc";
+    /** Ruta que inicia el login con el proveedor configurado. */
+    public static final String LOGIN_PATH =
+            OAuth2AuthorizationRequestRedirectFilter.DEFAULT_AUTHORIZATION_REQUEST_BASE_URI + "/" + REGISTRATION_ID;
+
     // "/attend" es pública para validar el QR antes del login (vence en segundos); "/attend/confirm",
     // que es la que registra, sigue protegida.
     private static final String[] PUBLIC_PATHS = {"/", "/attend", "/css/**", "/js/**", "/error"};
+    private static final String INSTRUCTOR_PATHS = "/instructor/**";
     private static final String LOGOUT_SUCCESS_URL = "/";
     private static final String SESSION_COOKIE = "JSESSIONID";
     private static final String PROMPT_PARAMETER = "prompt";
     private static final String SELECT_ACCOUNT = "select_account";
+    // SECURITY: defensa en profundidad contra XSS. La app no usa scripts ni estilos en línea, ni
+    // recursos de otros orígenes; tampoco debe mostrarse dentro de un iframe ajeno.
+    private static final String CONTENT_SECURITY_POLICY =
+            "default-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
 
-    // El oauth2Login por defecto vuelve a la URL original, así /attend?t=... continúa tras el login.
+    // El oauth2Login por defecto vuelve a la URL original, así /attend/confirm continúa tras el login.
     // SECURITY: CSRF queda activo (es el valor por defecto) para todos los formularios POST.
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http, DomainRestrictedOidcUserService userService,
@@ -62,6 +66,10 @@ public class SecurityConfig {
         return http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
+                        // SECURITY: el rol se asigna al iniciar sesión (DomainRestrictedOidcUserService).
+                        // Un endpoint nuevo bajo /instructor/** queda protegido sin acordarse de nada;
+                        // los controladores solo comprueban que el recurso sea del instructor.
+                        .requestMatchers(INSTRUCTOR_PATHS).hasRole(Role.INSTRUCTOR.name())
                         .anyRequest().authenticated())
                 .oauth2Login(login -> login
                         .userInfoEndpoint(info -> info.oidcUserService(userService))
@@ -73,6 +81,8 @@ public class SecurityConfig {
                         .logoutSuccessUrl(LOGOUT_SUCCESS_URL)
                         .invalidateHttpSession(true)
                         .deleteCookies(SESSION_COOKIE))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY)))
                 .build();
     }
 

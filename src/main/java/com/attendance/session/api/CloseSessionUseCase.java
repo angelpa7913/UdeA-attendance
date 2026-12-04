@@ -13,11 +13,6 @@ package com.attendance.session.api;
  *   <li>Salida: {@code boolean} (true si se cerró) o un resultado tipado si quieres distinguir causas.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code boolean close(long sessionId, String instructorEmail);}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

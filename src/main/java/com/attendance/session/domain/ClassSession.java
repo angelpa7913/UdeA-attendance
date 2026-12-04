@@ -2,8 +2,9 @@ package com.attendance.session.domain;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Optional;
+
+import com.attendance.shared.domain.EmailAddress;
 
 /**
  * <h2>Propósito</h2>
@@ -14,21 +15,14 @@ import java.util.Optional;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Atributos sugeridos: {@code Long id}, {@code long courseId}, {@code String instructorEmail}, {@code String secret}, {@code Instant openedAt}, {@code Instant closedAt} (Optional).</li>
- *   <li>Métodos: {@code static ClassSession open(courseId, instructorEmail, secret, Instant now)}, {@code ClassSession close(Instant now)}, {@code boolean isOpen()}, {@code boolean isOwnedBy(String email)}.</li>
+ *   <li>Atributos: {@code Long id}, {@code long courseId}, {@code String instructorEmail}, {@code String secret}, {@code Instant openedAt}, {@code Instant closedAt} (nulo mientras está abierta; se expone como {@code Optional}).</li>
+ *   <li>Métodos: {@code static ClassSession open(courseId, instructorEmail, secret, Instant now)}, {@code static ClassSession restore(...)} (desde la base), {@code ClassSession close(Instant now[, Duration maxDuration])}, {@code boolean isOpen()}, {@code boolean isOpenAt(Instant, Duration)}, {@code boolean isOwnedBy(String email)}.</li>
+ *   <li>Invariantes: {@code courseId > 0}, correo del instructor válido, secreto no vacío y hora de apertura obligatoria.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Atributos {@code private final}; {@code close} devuelve una copia nueva (inmutable).</li>
- *   <li>{@code close} sobre una sesión ya cerrada: devolver la misma (idempotente) o un resultado; no lanzar excepción en el flujo normal.</li>
- *   <li>{@code isOpen()} = {@code closedAt} vacío.</li>
- *   <li>// SECURITY: no exponer {@code secret} en {@code toString()}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>Nada (solo {@code java.time}).</li>
+ *   <li>{@code java.time} y {@code EmailAddress} (shared.domain).</li>
  * </ul>
  */
 public final class ClassSession {
@@ -42,9 +36,18 @@ public final class ClassSession {
 
     private ClassSession(Long id, long courseId, String instructorEmail, String secret, Instant openedAt,
             Instant closedAt) {
+        if (courseId <= 0) {
+            throw new IllegalArgumentException("El id del curso debe ser positivo");
+        }
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("El secreto de la sesión es obligatorio");
+        }
+        if (openedAt == null) {
+            throw new IllegalArgumentException("La hora de apertura es obligatoria");
+        }
         this.id = id;
         this.courseId = courseId;
-        this.instructorEmail = instructorEmail.strip().toLowerCase(Locale.ROOT);
+        this.instructorEmail = new EmailAddress(instructorEmail).value();
         this.secret = secret;
         this.openedAt = openedAt;
         this.closedAt = closedAt;
@@ -54,9 +57,10 @@ public final class ClassSession {
         return new ClassSession(null, courseId, instructorEmail, secret, now, null);
     }
 
+    /** Reconstruye una sesión guardada. {@code closedAt} es {@code null} si sigue abierta. */
     public static ClassSession restore(long id, long courseId, String instructorEmail, String secret,
-            Instant openedAt, Optional<Instant> closedAt) {
-        return new ClassSession(id, courseId, instructorEmail, secret, openedAt, closedAt.orElse(null));
+            Instant openedAt, Instant closedAt) {
+        return new ClassSession(id, courseId, instructorEmail, secret, openedAt, closedAt);
     }
 
     /** Cerrar una sesión ya cerrada la devuelve igual (idempotente). */

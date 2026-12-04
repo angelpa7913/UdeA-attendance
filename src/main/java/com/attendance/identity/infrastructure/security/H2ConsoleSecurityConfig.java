@@ -18,9 +18,6 @@ import org.springframework.security.web.SecurityFilterChain;
  *
  * <h2>Depende de</h2>
  * Spring Security.
- *
- * <h2>Notas</h2>
- * Archivo agregado respecto al CONTEXTO: lo exige el criterio de "listo" de la etapa de migraciones.
  */
 @Configuration(proxyBeanMethods = false)
 @Profile("dev")

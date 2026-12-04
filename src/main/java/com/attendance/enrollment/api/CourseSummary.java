@@ -9,14 +9,8 @@ package com.attendance.enrollment.api;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Componentes sugeridos: {@code long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
+ *   <li>Componentes: {@code long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar los componentes.</li>
- *   <li>Opcional: método {@code label()} que devuelva {@code code + "-" + group} para las vistas.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -24,8 +18,4 @@ package com.attendance.enrollment.api;
  * </ul>
  */
 public record CourseSummary(long id, String code, String group, String name, String instructorEmail) {
-
-    public String label() {
-        return code + "-" + group;
-    }
 }

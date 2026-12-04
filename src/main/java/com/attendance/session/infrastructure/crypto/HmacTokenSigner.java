@@ -22,17 +22,10 @@ import com.attendance.session.application.port.out.TokenSigner;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>{@code sign(data, secret)} → Base64 URL-safe sin relleno.</li>
+ *   <li>{@code sign(data, secret)} → Base64 URL-safe sin relleno. {@code secret} viene en Base64
+ *       (contrato de {@code SecretGenerator}): la clave HMAC son los bytes decodificados.</li>
  *   <li>{@code verify(data, signature, secret)} → boolean.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements TokenSigner}. Nombre del algoritmo {@code "HmacSHA256"} como constante.</li>
- *   <li>{@code sign}: {@code Mac.getInstance}, {@code init(new SecretKeySpec(secretBytes, ALG))}, {@code doFinal(data UTF-8)}, codificar con {@code Base64.getUrlEncoder().withoutPadding()}.</li>
- *   <li>// SECURITY: {@code verify} recalcula la firma y compara bytes con {@code MessageDigest.isEqual} (tiempo constante), nunca {@code equals}.</li>
- *   <li>Las excepciones checked de JCA ({@code NoSuchAlgorithmException}, {@code InvalidKeyException}) se envuelven en {@code IllegalStateException} con causa: no son flujo normal.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -49,7 +42,7 @@ public class HmacTokenSigner implements TokenSigner {
     public String sign(String data, String secret) {
         try {
             final Mac mac = Mac.getInstance(ALGORITHM);
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), ALGORITHM));
+            mac.init(new SecretKeySpec(Base64.getDecoder().decode(secret), ALGORITHM));
             return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {
             throw new IllegalStateException("No se pudo firmar el token", e);

@@ -27,15 +27,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Salida: {@code Optional<CurrentToken>}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code SessionRepository}, {@code TokenSigner}, {@code AttendanceProperties}, {@code Clock}.</li>
- *   <li>Buscar la sesión; si no existe, está cerrada o no es del instructor → vacío.</li>
- *   <li>{@code window = TimeWindow.of(clock.instant(), windowSeconds)}.</li>
- *   <li>{@code signature = signer.sign(sessionId + "." + window, secret)}; armar {@code QrToken} y serializar.</li>
- *   <li>{@code expiresAt = window.end(windowSeconds)} para la cuenta regresiva del navegador.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code SessionRepository}, {@code TokenSigner} (port.out)</li>
@@ -71,7 +62,7 @@ public class GetCurrentTokenService implements GetCurrentTokenUseCase {
     private CurrentToken tokenFor(long sessionId, ClassSession session) {
         final long windowSeconds = properties.qr().windowSeconds();
         final TimeWindow window = TimeWindow.of(clock.instant(), windowSeconds);
-        final String data = new QrToken(sessionId, window.number(), "").signedData();
+        final String data = QrToken.signedData(sessionId, window.number());
         final String signature = tokenSigner.sign(data, session.secret());
         final QrToken token = new QrToken(sessionId, window.number(), signature);
         return new CurrentToken(token.serialize(), window.end(windowSeconds));

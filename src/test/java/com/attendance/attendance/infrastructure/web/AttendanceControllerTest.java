@@ -2,11 +2,11 @@ package com.attendance.attendance.infrastructure.web;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
@@ -29,15 +29,14 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.attendance.attendance.api.CountAttendeesUseCase;
 import com.attendance.attendance.api.RegisterAttendanceUseCase;
 import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
+import com.attendance.identity.api.Role;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
 import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
-import com.attendance.session.api.GetCurrentTokenUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
 import com.attendance.shared.config.AttendanceProperties;
@@ -53,6 +52,7 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.window-seconds=20",
     "attendance.qr.tolerance-windows=1",
     "attendance.qr.login-grace-seconds=120",
+    "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
 @EnableConfigurationProperties(AttendanceProperties.class)
@@ -75,12 +75,6 @@ class AttendanceControllerTest {
 
     @MockitoBean
     private ValidateTokenUseCase validateToken;
-
-    @MockitoBean
-    private CountAttendeesUseCase countAttendees;
-
-    @MockitoBean
-    private GetCurrentTokenUseCase getCurrentToken;
 
     @MockitoBean
     private DomainRestrictedOidcUserService oidcUserService;
@@ -120,18 +114,39 @@ class AttendanceControllerTest {
     }
 
     @Test
+    void confirmationPageShowsButtonWithoutRegistering() throws Exception {
+        final MockHttpSession httpSession = pendingSession(NOW);
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+
+        mvc.perform(get("/attend/confirm").session(httpSession).with(oidcLogin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Registrar mi asistencia")))
+                .andExpect(content().string(containsString(EMAIL)))
+                .andExpect(request().sessionAttribute(PENDING, new PendingCheckIn(TOKEN, NOW)));
+        verifyNoInteractions(registerAttendance);
+    }
+
+    @Test
     void confirmRegistersWithScanInstantAndConsumesPendingCheckIn() throws Exception {
         final Instant scannedAt = NOW.minusSeconds(60);
-        final MockHttpSession httpSession = new MockHttpSession();
-        httpSession.setAttribute(PENDING, new PendingCheckIn(TOKEN, scannedAt));
+        final MockHttpSession httpSession = pendingSession(scannedAt);
         given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
         given(registerAttendance.register(TOKEN, EMAIL, scannedAt))
                 .willReturn(new RegistrationResult.Registered(1L, NOW));
 
-        mvc.perform(get("/attend/confirm").session(httpSession).with(oidcLogin()))
+        mvc.perform(post("/attend/confirm").session(httpSession).with(oidcLogin()).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Asistencia registrada")))
                 .andExpect(request().sessionAttributeDoesNotExist(PENDING));
+    }
+
+    @Test
+    void confirmWithoutCsrfTokenIsRejected() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
+
+        mvc.perform(post("/attend/confirm").session(pendingSession(NOW)).with(oidcLogin()))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(registerAttendance);
     }
 
     @Test
@@ -140,22 +155,30 @@ class AttendanceControllerTest {
 
         mvc.perform(get("/attend/confirm").with(oidcLogin()))
                 .andExpect(redirectedUrl("/"));
+        mvc.perform(post("/attend/confirm").with(oidcLogin()).with(csrf()))
+                .andExpect(redirectedUrl("/"));
         verifyNoInteractions(registerAttendance);
     }
 
     @Test
-    void loggedInScanRegistersImmediately() throws Exception {
+    void loggedInScanAlsoAsksForConfirmation() throws Exception {
+        // SECURITY: el GET nunca registra, ni siquiera con sesión iniciada.
         given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
-        given(registerAttendance.register(TOKEN, EMAIL)).willReturn(new RegistrationResult.AlreadyRegistered());
+        given(validateToken.validate(TOKEN)).willReturn(Optional.of(new ValidatedSession(1L, 9L, true)));
 
         mvc.perform(get("/attend").param("t", TOKEN).with(oidcLogin()))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Ya habías registrado")));
-        verify(validateToken, never()).validate(TOKEN);
+                .andExpect(redirectedUrl("/attend/confirm"));
+        verifyNoInteractions(registerAttendance);
+    }
+
+    private static MockHttpSession pendingSession(Instant scannedAt) {
+        final MockHttpSession httpSession = new MockHttpSession();
+        httpSession.setAttribute(PENDING, new PendingCheckIn(TOKEN, scannedAt));
+        return httpSession;
     }
 
     private static CurrentUser participant() {
-        return new CurrentUser("subject-1", EMAIL, "Ana Prueba", "PARTICIPANT");
+        return new CurrentUser("subject-1", EMAIL, "Ana Prueba", Role.PARTICIPANT);
     }
 
     @TestConfiguration

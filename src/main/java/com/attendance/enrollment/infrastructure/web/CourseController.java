@@ -1,7 +1,11 @@
 package com.attendance.enrollment.infrastructure.web;
 
 import java.io.IOException;
+import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.attendance.enrollment.api.ImportEnrollmentsUseCase;
+import com.attendance.enrollment.api.ImportSummary;
 import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
@@ -28,16 +33,9 @@ import com.attendance.identity.api.GetCurrentUserUseCase;
  * <ul>
  *   <li>{@code GET /instructor/courses} → vista {@code instructor/courses}.</li>
  *   <li>{@code POST /instructor/courses/import} (multipart {@code file}) → redirige con el resumen.</li>
+ *   <li>Ambas exigen rol de instructor (403 si no). Si otra importación simultánea modificó los mismos
+ *       datos, la importación se revierte y el resumen pide intentarlo de nuevo.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Controller}. Constructor con {@code GetCurrentUserUseCase}, {@code ListInstructorCoursesUseCase}, {@code ImportEnrollmentsUseCase}.</li>
- *   <li>Obtener el usuario actual; si está vacío, redirigir al login.</li>
- *   <li>GET: poner {@code courses} e {@code institutionName} en el {@code Model}.</li>
- *   <li>POST: llamar a {@code importEnrollments("csv", file.getInputStream(), email)}; mostrar el resumen con flash attributes.</li>
- *   <li>// SECURITY: el correo del instructor sale del usuario autenticado, nunca de un parámetro.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -48,11 +46,13 @@ import com.attendance.identity.api.GetCurrentUserUseCase;
 @Controller
 public class CourseController {
 
+    private static final Logger LOG = LoggerFactory.getLogger(CourseController.class);
     private static final String COURSES_PATH = "/instructor/courses";
     private static final String COURSES_VIEW = "instructor/courses";
     private static final String REDIRECT_TO_COURSES = "redirect:" + COURSES_PATH;
-    private static final String REDIRECT_TO_LOGIN = "redirect:/oauth2/authorization/oidc";
     private static final String CSV_SOURCE = "csv";
+    private static final String CONCURRENT_IMPORT =
+            "Otra importación modificó estos mismos datos al mismo tiempo. No se guardó nada: intenta de nuevo.";
 
     private final GetCurrentUserUseCase getCurrentUser;
     private final ListInstructorCoursesUseCase listInstructorCourses;
@@ -67,28 +67,31 @@ public class CourseController {
 
     @GetMapping(COURSES_PATH)
     public String courses(Model model) {
-        return getCurrentUser.currentUser().map(user -> {
-            model.addAttribute("courses", listInstructorCourses.coursesOf(requireInstructor(user).email()));
-            return COURSES_VIEW;
-        }).orElse(REDIRECT_TO_LOGIN);
+        model.addAttribute("courses", listInstructorCourses.coursesOf(currentInstructor().email()));
+        return COURSES_VIEW;
     }
 
     @PostMapping(COURSES_PATH + "/import")
     public String importFile(@RequestParam("file") MultipartFile file, RedirectAttributes attributes)
             throws IOException {
         // SECURITY: el correo del instructor sale del usuario autenticado, nunca de un parámetro.
-        final CurrentUser user = getCurrentUser.currentUser()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        attributes.addFlashAttribute("importSummary", importEnrollments.importEnrollments(CSV_SOURCE,
-                file.getInputStream(), requireInstructor(user).email()));
+        final String instructorEmail = currentInstructor().email();
+        attributes.addFlashAttribute("importSummary", importFrom(file, instructorEmail));
         return REDIRECT_TO_COURSES;
     }
 
-    // SECURITY: importar crea cursos y daría el rol de instructor a quien aún no lo tiene.
-    private static CurrentUser requireInstructor(CurrentUser user) {
-        if (!user.isInstructor()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    private ImportSummary importFrom(MultipartFile file, String instructorEmail) throws IOException {
+        try {
+            return importEnrollments.importEnrollments(CSV_SOURCE, file.getInputStream(), instructorEmail);
+        } catch (DataIntegrityViolationException e) {
+            LOG.warn("Importación revertida: chocó con otra importación simultánea", e);
+            return new ImportSummary(0, 0, List.of(CONCURRENT_IMPORT));
         }
-        return user;
+    }
+
+    // SECURITY: el rol de instructor lo exige SecurityConfig para /instructor/**. La ruta exige
+    // autenticación, así que sin usuario solo puede ser un error: 401.
+    private CurrentUser currentInstructor() {
+        return getCurrentUser.currentUser().orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 }

@@ -30,8 +30,8 @@ class StartSessionServiceTest {
     private static final Instant NOW = Instant.ofEpochSecond(100_000);
     private static final int MAX_MINUTES = 240;
     private static final AttendanceProperties PROPERTIES = new AttendanceProperties("Institución",
-            List.of("x.com"), new AttendanceProperties.Qr(20, 1, 120), List.of(),
-            new AttendanceProperties.Session(MAX_MINUTES));
+            List.of("x.com"), new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
+            new AttendanceProperties.Session(MAX_MINUTES), ZoneOffset.UTC);
 
     private final InMemorySessions sessions = new InMemorySessions();
     private final StartSessionService service = new StartSessionService(
@@ -66,7 +66,7 @@ class StartSessionServiceTest {
     }
 
     private static ClassSession openedAt(Instant openedAt, long id) {
-        return ClassSession.restore(id, COURSE_ID, INSTRUCTOR, "secreto", openedAt, Optional.empty());
+        return ClassSession.restore(id, COURSE_ID, INSTRUCTOR, "secreto", openedAt, null);
     }
 
     /** Repositorio en memoria: asigna ids crecientes a las sesiones nuevas, como la base de datos. */
@@ -78,7 +78,7 @@ class StartSessionServiceTest {
         public ClassSession save(ClassSession session) {
             final ClassSession withId = session.id().isPresent() ? session : ClassSession.restore(
                     stored.size() + 1L, session.courseId(), session.instructorEmail(), session.secret(),
-                    session.openedAt(), session.closedAt());
+                    session.openedAt(), session.closedAt().orElse(null));
             stored.removeIf(existing -> existing.id().equals(withId.id()));
             stored.add(withId);
             return withId;
@@ -92,6 +92,11 @@ class StartSessionServiceTest {
         @Override
         public Optional<ClassSession> findOpenByCourse(long courseId) {
             return stored.stream().filter(s -> s.courseId() == courseId && s.isOpen()).findFirst();
+        }
+
+        @Override
+        public void lockCourse(long courseId) {
+            // En memoria no hay concurrencia que serializar.
         }
 
         ClassSession byId(long id) {

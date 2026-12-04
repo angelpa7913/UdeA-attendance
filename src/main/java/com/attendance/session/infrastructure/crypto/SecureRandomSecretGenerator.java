@@ -19,13 +19,6 @@ import com.attendance.session.application.port.out.SecretGenerator;
  *   <li>Salida: secreto de 32 bytes en Base64.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}. Atributo {@code private final SecureRandom random = new SecureRandom();}.</li>
- *   <li>Longitud en bytes como constante con nombre (32 = 256 bits).</li>
- *   <li>// SECURITY: el secreto lo genera la aplicación (no la BD) y nunca se envía al navegador.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code SecretGenerator} (port.out)</li>

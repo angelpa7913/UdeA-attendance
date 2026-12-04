@@ -12,14 +12,8 @@ import com.attendance.enrollment.domain.Participant;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Métodos sugeridos: {@code toDomain(ParticipantJpaEntity)}, {@code toJpa(Participant)}, y lo mismo para {@code Course}.</li>
+ *   <li>Métodos: {@code toDomain(ParticipantJpaEntity)}, {@code toJpa(Participant)}, y lo mismo para {@code Course}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Clase sin estado: métodos estáticos y constructor privado, o un {@code @Component}.</li>
- *   <li>Un método por dirección y tipo; sin lógica de negocio.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>

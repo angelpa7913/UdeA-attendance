@@ -17,11 +17,6 @@ import com.attendance.reporting.api.ReportFormat;
  *   <li>{@code byte[] export(List<ReportRow> rows)}</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar ambos métodos.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code ReportFormat}, {@code ReportRow}</li>

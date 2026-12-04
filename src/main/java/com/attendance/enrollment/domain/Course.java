@@ -1,7 +1,8 @@
 package com.attendance.enrollment.domain;
 
-import java.util.Locale;
 import java.util.Optional;
+
+import com.attendance.shared.domain.EmailAddress;
 
 /**
  * <h2>Propósito</h2>
@@ -12,19 +13,12 @@ import java.util.Optional;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Atributos sugeridos: {@code Long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
+ *   <li>Atributos: {@code Long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Atributos {@code private final}.</li>
- *   <li>Método {@code boolean isInstructedBy(String email)} (comparación sin distinguir mayúsculas).</li>
- *   <li>{@code code + group} es la clave natural: documentarlo (habrá restricción UNIQUE en la tabla).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>Nada.</li>
+ *   <li>{@code EmailAddress} (shared.domain): valida y normaliza el correo del instructor.</li>
  * </ul>
  */
 public final class Course {
@@ -43,7 +37,7 @@ public final class Course {
         this.code = code.strip();
         this.group = group.strip();
         this.name = name.strip();
-        this.instructorEmail = instructorEmail.strip().toLowerCase(Locale.ROOT);
+        this.instructorEmail = new EmailAddress(instructorEmail).value();
     }
 
     /** Crea un curso sin id. La clave natural es código + grupo (UNIQUE en la tabla). */

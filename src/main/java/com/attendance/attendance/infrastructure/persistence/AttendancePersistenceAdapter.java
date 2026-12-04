@@ -18,13 +18,6 @@ import com.attendance.attendance.domain.AttendanceRecord;
  *   <li>Las del puerto.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Component}, {@code implements AttendanceRepository}; constructor con el repositorio Spring Data.</li>
- *   <li>{@code save}: {@code saveAndFlush}; capturar {@code DataIntegrityViolationException} (específica) → devolver false.</li>
- *   <li>No usar {@code save} a secas para insertar con PK conocida: JPA haría un merge silencioso. Usa {@code persist} vía {@code EntityManager} o implementa {@code Persistable} con {@code isNew() = true}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code AttendanceRepository} (port.out)</li>

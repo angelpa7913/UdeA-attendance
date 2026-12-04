@@ -33,13 +33,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Salida: aserciones sobre el resultado.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Crear los dobles de prueba (mocks o fakes en memoria) de cada puerto.</li>
- *   <li>Usar {@code Clock.fixed(...)} cuando el tiempo importe.</li>
- *   <li>Implementar cada escenario y quitar {@code @Disabled}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code ValidateTokenService}</li>
@@ -51,7 +44,8 @@ class ValidateTokenServiceTest {
 
     private static final long SESSION_ID = 1L;
     private static final long COURSE_ID = 9L;
-    private static final String SECRET = "secreto-de-prueba";
+    // Base64, como los que produce SecureRandomSecretGenerator.
+    private static final String SECRET = "c2VjcmV0by1kZS1wcnVlYmEtZGUtMzItYnl0ZXMtISE=";
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final long CURRENT_WINDOW = 50L;
     private static final int MAX_DURATION_MINUTES = 240;
@@ -62,10 +56,10 @@ class ValidateTokenServiceTest {
 
     @BeforeEach
     void setUp() {
-        stored = session(Optional.empty());
+        stored = session(null);
         final AttendanceProperties properties = new AttendanceProperties("Institución", List.of("x.com"),
-                new AttendanceProperties.Qr(20, 1, 120), List.of(),
-                new AttendanceProperties.Session(MAX_DURATION_MINUTES));
+                new AttendanceProperties.Qr(20, 1, 120, 480), List.of(),
+                new AttendanceProperties.Session(MAX_DURATION_MINUTES), ZoneOffset.UTC);
         service = new ValidateTokenService(new SingleSessionRepository(), signer, properties,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -101,7 +95,7 @@ class ValidateTokenServiceTest {
 
     @Test
     void rejectsUnknownSession() {
-        final String data = new QrToken(2L, CURRENT_WINDOW, "").signedData();
+        final String data = QrToken.signedData(2L, CURRENT_WINDOW);
         final String token = new QrToken(2L, CURRENT_WINDOW, signer.sign(data, SECRET)).serialize();
 
         assertThat(service.validate(token)).isEmpty();
@@ -109,7 +103,7 @@ class ValidateTokenServiceTest {
 
     @Test
     void reportsClosedSession() {
-        stored = session(Optional.of(NOW));
+        stored = session(NOW);
 
         assertThat(service.validate(tokenFor(CURRENT_WINDOW)))
                 .contains(new ValidatedSession(SESSION_ID, COURSE_ID, false));
@@ -131,18 +125,18 @@ class ValidateTokenServiceTest {
         // pero la sesión ya no acepta registros.
         final Instant openedLongAgo = NOW.minus(Duration.ofMinutes(MAX_DURATION_MINUTES)).minusSeconds(1);
         stored = ClassSession.restore(SESSION_ID, COURSE_ID, "instructor@x.com", SECRET, openedLongAgo,
-                Optional.empty());
+                null);
 
         assertThat(service.validate(tokenFor(CURRENT_WINDOW)))
                 .contains(new ValidatedSession(SESSION_ID, COURSE_ID, false));
     }
 
     private String tokenFor(long window) {
-        final String data = new QrToken(SESSION_ID, window, "").signedData();
+        final String data = QrToken.signedData(SESSION_ID, window);
         return new QrToken(SESSION_ID, window, signer.sign(data, SECRET)).serialize();
     }
 
-    private static ClassSession session(Optional<Instant> closedAt) {
+    private static ClassSession session(Instant closedAt) {
         return ClassSession.restore(SESSION_ID, COURSE_ID, "instructor@x.com", SECRET, NOW, closedAt);
     }
 
@@ -161,6 +155,11 @@ class ValidateTokenServiceTest {
         @Override
         public Optional<ClassSession> findOpenByCourse(long courseId) {
             return Optional.empty();
+        }
+
+        @Override
+        public void lockCourse(long courseId) {
+            // Sin concurrencia en esta prueba.
         }
     }
 }

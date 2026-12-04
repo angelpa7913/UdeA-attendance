@@ -17,15 +17,6 @@ import org.springframework.modulith.docs.Documenter;
  * <h2>Entradas / salidas</h2>
  * Entrada: las clases bajo {@code com.attendance}. Salida: la prueba pasa o lista las violaciones.
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Constante {@code ApplicationModules modules = ApplicationModules.of(AttendanceApplication.class)}.</li>
- *   <li>{@code verifiesModularStructure}: llamar {@code modules.verify()}.</li>
- *   <li>{@code writesDocumentation} (opcional): {@code new Documenter(modules).writeDocumentation()}
- *       para generar diagramas en {@code target/spring-modulith-docs}.</li>
- *   <li>Quitar {@code @Disabled} cuando exista al menos el módulo {@code identity}.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * {@code spring-modulith-starter-test}. No levanta el contexto de Spring.
  */

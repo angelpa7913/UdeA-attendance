@@ -1,9 +1,10 @@
 package com.attendance.identity.domain;
 
 import java.util.Collection;
-import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
+
+import com.attendance.shared.domain.EmailAddress;
 
 /**
  * <h2>Propósito</h2>
@@ -29,11 +30,11 @@ public final class InstructorAllowlist {
 
     public InstructorAllowlist(Collection<String> emails) {
         this.emails = emails.stream()
-                .map(email -> email.strip().toLowerCase(Locale.ROOT))
+                .map(EmailAddress::normalize)
                 .collect(Collectors.toUnmodifiableSet());
     }
 
     public boolean contains(String email) {
-        return email != null && emails.contains(email.strip().toLowerCase(Locale.ROOT));
+        return email != null && emails.contains(EmailAddress.normalize(email));
     }
 }

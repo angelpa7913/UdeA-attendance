@@ -12,12 +12,6 @@ package com.attendance.session.api;
  *   <li>Componentes: {@code long sessionId}, {@code long courseId}, {@code boolean open}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar los componentes.</li>
- *   <li>// SECURITY: no agregar el secreto ni la firma a este DTO.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

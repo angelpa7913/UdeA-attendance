@@ -14,12 +14,6 @@ package com.attendance.identity.api;
  *   <li>Salida: {@code boolean}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code boolean isInstructor(String email);}.</li>
- *   <li>Documentar que la implementación debe ser de solo lectura.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>

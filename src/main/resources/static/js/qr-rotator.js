@@ -4,17 +4,16 @@
  *
  * Responsabilidad: solo presentación. No calcula tokens (eso lo hace el servidor con el Clock).
  *
- * Entradas: atributos data-* del elemento #projection: data-qr-url, data-count-url, data-window-seconds.
- * Salidas: cambios en el DOM.
+ * Entradas: atributos data-* del elemento #projection: data-qr-url, data-token-info-url,
+ *           data-count-url, data-window-seconds.
+ * Salidas: cambios en el DOM (#qr, #countdown, #count, #connection-status).
  *
- * Pasos a implementar:
- *   1. Leer los data-* al cargar (DOMContentLoaded). Si falta alguno, no hacer nada.
- *   2. refreshQr(): cambiar img.src a `${qrUrl}?v=${Date.now()}` para evitar la caché.
- *   3. Cuenta regresiva: setInterval cada 1 s que reste uno y, al llegar a 0, llame refreshQr()
- *      y reinicie el contador a windowSeconds.
- *      (Mejor: alinear con el reloj del servidor usando `expiresAt` de /token-info.)
- *   4. setInterval (p. ej. cada 5 s) que haga fetch(countUrl) y pinte el número.
- *   5. Si fetch falla (sesión cerrada o 401/404), detener los intervalos con clearInterval.
+ * Comportamiento ante fallos:
+ *   - Error transitorio (sin red, timeout, 5xx del proxy): el QR sigue rotando con el reloj local, se
+ *     muestra "Sin conexión, reintentando…" y se vuelve a consultar en la siguiente rotación. Un
+ *     microcorte del wifi del salón no debe dejar congelado un QR que a los pocos segundos vence.
+ *   - 404 en /token-info: la sesión terminó (cerrada, vencida o ajena). Se detiene todo, se oculta el
+ *     QR y se avisa, en lugar de dejar en pantalla una imagen que ya no sirve.
  *
  * Prohibido: while (true), bucles de espera activa o recursión sin fin. Solo setInterval/clearInterval.
  * Depende de: nada (JavaScript del navegador, sin librerías).
@@ -23,12 +22,16 @@
 document.addEventListener('DOMContentLoaded', () => {
     const COUNTDOWN_MILLIS = 1000;
     const COUNT_REFRESH_MILLIS = 5000;
+    const HTTP_NOT_FOUND = 404;
+    const OFFLINE_MESSAGE = 'Sin conexión con el servidor, reintentando… Si no se resuelve, recarga la página.';
+    const ENDED_MESSAGE = 'La sesión de asistencia terminó: ya no se aceptan registros.';
 
     const projection = document.getElementById('projection');
     const qr = document.getElementById('qr');
     const countdown = document.getElementById('countdown');
     const count = document.getElementById('count');
-    if (!projection || !qr || !countdown || !count) {
+    const status = document.getElementById('connection-status');
+    if (!projection || !qr || !countdown || !count || !status) {
         return;
     }
 
@@ -42,17 +45,34 @@ document.addEventListener('DOMContentLoaded', () => {
     let countdownTimer;
     let countTimer;
 
+    // El error lleva el código HTTP (si lo hubo) para distinguir "la sesión terminó" de un fallo pasajero.
+    // redirect: 'error' hace que una sesión HTTP vencida (redirección al login) cuente como fallo.
     const fetchJson = async (url) => {
         const response = await fetch(url, { cache: 'no-store', redirect: 'error' });
         if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+            const error = new Error(`HTTP ${response.status}`);
+            error.status = response.status;
+            throw error;
         }
         return response.json();
     };
 
-    const stopAll = () => {
+    const showStatus = (message) => {
+        status.textContent = message;
+        status.hidden = false;
+    };
+
+    const hideStatus = () => {
+        status.hidden = true;
+        status.textContent = '';
+    };
+
+    const endSession = () => {
         clearInterval(countdownTimer);
         clearInterval(countTimer);
+        qr.hidden = true;
+        countdown.textContent = '–';
+        showStatus(ENDED_MESSAGE);
     };
 
     const render = () => {
@@ -64,9 +84,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const { expiresAt } = await fetchJson(tokenInfoUrl);
             const seconds = Math.ceil((Date.parse(expiresAt) - Date.now()) / COUNTDOWN_MILLIS);
             remaining = Math.min(Math.max(seconds, 1), windowSeconds);
+            hideStatus();
             render();
         } catch (error) {
-            stopAll();
+            if (error.status === HTTP_NOT_FOUND) {
+                endSession();
+                return;
+            }
+            // Transitorio: se conserva el reloj local y se reintenta en la próxima rotación.
+            showStatus(OFFLINE_MESSAGE);
         }
     };
 
@@ -84,13 +110,15 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     };
 
-    // Un fallo del contador solo detiene el contador: el QR debe seguir rotando.
+    // Un fallo del contador nunca detiene el QR. Si es pasajero, se reintenta en la próxima consulta.
     const refreshCount = async () => {
         try {
             const data = await fetchJson(countUrl);
             count.textContent = String(data.count);
         } catch (error) {
-            clearInterval(countTimer);
+            if (error.status === HTTP_NOT_FOUND) {
+                clearInterval(countTimer);
+            }
         }
     };
 

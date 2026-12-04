@@ -2,6 +2,8 @@ package com.attendance.session.application;
 
 import java.time.Clock;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.attendance.session.api.CloseSessionUseCase;
@@ -21,14 +23,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Salida: {@code boolean}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code SessionRepository}, {@code Clock}.</li>
- *   <li>Buscar la sesión; si no existe → false.</li>
- *   <li>// SECURITY: si {@code !session.isOwnedBy(instructorEmail)} → false.</li>
- *   <li>{@code save(session.close(clock.instant()))} → true.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code SessionRepository} (port.out)</li>
@@ -37,6 +31,8 @@ import com.attendance.shared.config.AttendanceProperties;
  */
 @Service
 public class CloseSessionService implements CloseSessionUseCase {
+
+    private static final Logger LOG = LoggerFactory.getLogger(CloseSessionService.class);
 
     private final SessionRepository sessionRepository;
     private final AttendanceProperties properties;
@@ -50,12 +46,18 @@ public class CloseSessionService implements CloseSessionUseCase {
 
     @Override
     public boolean close(long sessionId, String instructorEmail) {
-        return sessionRepository.findById(sessionId)
+        final boolean closed = sessionRepository.findById(sessionId)
                 // SECURITY: solo el dueño de la sesión puede cerrarla.
                 .filter(session -> session.isOwnedBy(instructorEmail))
                 // Si ya había vencido, queda cerrada en el instante del vencimiento, no en el de ahora.
                 .map(session -> sessionRepository.save(
                         session.close(clock.instant(), properties.session().maxDuration())))
                 .isPresent();
+        if (closed) {
+            LOG.info("Sesión {} cerrada", sessionId);
+        } else {
+            LOG.warn("Cierre de la sesión {} rechazado: no existe o no es del instructor que lo pidió", sessionId);
+        }
+        return closed;
     }
 }

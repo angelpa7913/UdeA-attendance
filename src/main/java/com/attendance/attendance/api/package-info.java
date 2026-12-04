@@ -10,12 +10,6 @@
  *   <li>Expone: interfaces {@code *UseCase} y records DTO.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Mantener solo interfaces y records inmutables aquí.</li>
- *   <li>No exponer entidades de dominio: convertirlas a DTO en la capa application.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code shared}</li>

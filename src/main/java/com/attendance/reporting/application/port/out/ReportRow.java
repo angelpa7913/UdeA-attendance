@@ -11,23 +11,20 @@ import java.time.Instant;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Componentes sugeridos: {@code String courseCode}, {@code String courseGroup}, {@code long sessionId}, {@code Instant sessionOpenedAt}, {@code String participantEmail}, {@code String participantName}, {@code String externalId}, {@code Instant registeredAt} (Optional si quieres incluir inscritos ausentes).</li>
+ *   <li>Componentes: {@code String courseCode}, {@code String courseGroup}, {@code long sessionId}, {@code Instant sessionOpenedAt}, {@code String participantEmail}, {@code String participantName}, {@code String externalId}, {@code Instant registeredAt} ({@code null} si el inscrito no asistió).</li>
+ *   <li>{@code boolean attended()}: si registró asistencia.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar los componentes; que coincidan con las columnas de la vista.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada.</li>
  * </ul>
- *
- * <h2>Notas</h2>
- * Archivo agregado respecto al CONTEXTO: es el tipo que devuelve {@code ReportDataSource} y recibe {@code ReportExporter}.<br>
  */
 public record ReportRow(String courseCode, String courseGroup, String courseName, long sessionId,
         Instant sessionOpenedAt, String participantEmail, String participantName, String externalId,
         Instant registeredAt) {
+
+    public boolean attended() {
+        return registeredAt != null;
+    }
 }

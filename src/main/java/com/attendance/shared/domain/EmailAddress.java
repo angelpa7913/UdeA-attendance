@@ -1,4 +1,4 @@
-package com.attendance.identity.domain;
+package com.attendance.shared.domain;
 
 import java.util.Locale;
 import java.util.Optional;
@@ -6,6 +6,8 @@ import java.util.Optional;
 /**
  * <h2>Propósito</h2>
  * Objeto de valor: un correo con formato válido, normalizado en minúsculas, del que se extrae el dominio.
+ * Está en el kernel compartido para que el login (identity) y la importación (enrollment) apliquen
+ * exactamente la misma regla.
  *
  * <h2>Responsabilidad SOLID</h2>
  * S: solo valida y representa un correo.<br>
@@ -14,16 +16,9 @@ import java.util.Optional;
  * <h2>Entradas / salidas</h2>
  * <ul>
  *   <li>Entrada: {@code String raw}.</li>
- *   <li>Salida: {@code String value()}, {@code String domain()}.</li>
+ *   <li>Salida: {@code String value()}, {@code String domain()}; {@code normalize(String)} para quien
+ *       solo necesita comparar correos sin validarlos.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Componente {@code String value}.</li>
- *   <li>Constructor compacto: recortar espacios, pasar a minúsculas, validar que haya exactamente una {@code @} con texto a ambos lados; si no, {@code IllegalArgumentException}.</li>
- *   <li>Método {@code domain()}: lo que sigue a la {@code @}.</li>
- *   <li>Opcional: {@code static Optional<EmailAddress> parse(String raw)} para no usar excepciones en el flujo normal.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -49,7 +44,8 @@ public record EmailAddress(String value) {
         return value.substring(value.indexOf(AT) + 1);
     }
 
-    private static String normalize(String raw) {
+    /** Sin espacios a los lados y en minúsculas; {@code null} se vuelve cadena vacía. No valida el formato. */
+    public static String normalize(String raw) {
         return raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);
     }
 

@@ -11,14 +11,9 @@ import java.time.Instant;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Entrada: {@code String rawToken}, {@code String participantEmail}.</li>
+ *   <li>Entrada: {@code String rawToken}, {@code String participantEmail}, {@code Instant scannedAt}.</li>
  *   <li>Salida: {@code RegistrationResult}.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar {@code RegistrationResult register(String rawToken, String participantEmail);}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -27,13 +22,11 @@ import java.time.Instant;
  */
 public interface RegisterAttendanceUseCase {
 
-    /** Registra con un token escaneado ahora mismo por un usuario que ya tenía sesión. */
-    RegistrationResult register(String rawToken, String participantEmail);
-
     /**
-     * Registra con un token que el servidor recibió en {@code scannedAt}, antes de que el participante
-     * iniciara sesión. El token se valida contra ese instante, siempre que no hayan pasado más de
-     * {@code attendance.qr.login-grace-seconds}; si pasaron, el resultado es {@code InvalidToken}.
+     * Registra con un token que el servidor recibió en {@code scannedAt}; entre el escaneo y el registro
+     * el participante confirma con un botón (y, si no tenía sesión, inicia sesión). El token se valida
+     * contra ese instante, siempre que no hayan pasado más de {@code attendance.qr.login-grace-seconds};
+     * si pasaron, el resultado es {@code InvalidToken}.
      *
      * <p>// SECURITY: {@code scannedAt} lo fija el servidor al recibir el token, nunca el cliente.
      */

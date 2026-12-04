@@ -17,13 +17,6 @@ import org.springframework.context.annotation.Configuration;
  * Entrada: ninguna.
  * Salida: un bean {@code Clock} en UTC.
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Anotar la clase con {@code @Configuration(proxyBeanMethods = false)}.</li>
- *   <li>Método {@code @Bean Clock clock()} que devuelva {@code Clock.systemUTC()}.</li>
- *   <li>No agregar otros beans aquí (una configuración, un propósito).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * {@code java.time.Clock} y Spring (anotaciones de configuración).
  */

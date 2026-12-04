@@ -1,5 +1,7 @@
 package com.attendance.reporting.infrastructure.web;
 
+import java.time.ZoneId;
+
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -14,9 +16,12 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
+import com.attendance.reporting.api.DescribeReportUseCase;
 import com.attendance.reporting.api.GenerateReportUseCase;
 import com.attendance.reporting.api.GeneratedReport;
 import com.attendance.reporting.api.ReportFormat;
+import com.attendance.reporting.api.ReportSession;
+import com.attendance.shared.config.AttendanceProperties;
 
 /**
  * <h2>Propósito</h2>
@@ -27,17 +32,10 @@ import com.attendance.reporting.api.ReportFormat;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>{@code GET /instructor/sessions/{id}/report} → vista {@code instructor/report}.</li>
+ *   <li>{@code GET /instructor/sessions/{id}/report} → vista {@code instructor/report} con curso y fecha;
+ *       404 si la sesión no existe o es de otro instructor.</li>
  *   <li>{@code GET /instructor/sessions/{id}/report/download?format=CSV} → archivo.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Controller}. Constructor con {@code GetCurrentUserUseCase}, {@code GenerateReportUseCase}.</li>
- *   <li>Convertir {@code format} a {@code ReportFormat} (Spring lo hace solo; un valor inválido da 400).</li>
- *   <li>Reporte vacío → 404.</li>
- *   <li>Responder {@code ResponseEntity<byte[]>} con {@code Content-Disposition: attachment}.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -52,17 +50,24 @@ public class ReportController {
     private static final String REPORT_VIEW = "instructor/report";
 
     private final GetCurrentUserUseCase getCurrentUser;
+    private final DescribeReportUseCase describeReport;
     private final GenerateReportUseCase generateReport;
+    private final ZoneId timeZone;
 
-    public ReportController(GetCurrentUserUseCase getCurrentUser, GenerateReportUseCase generateReport) {
+    public ReportController(GetCurrentUserUseCase getCurrentUser, DescribeReportUseCase describeReport,
+            GenerateReportUseCase generateReport, AttendanceProperties properties) {
         this.getCurrentUser = getCurrentUser;
+        this.describeReport = describeReport;
         this.generateReport = generateReport;
+        this.timeZone = properties.timeZone();
     }
 
-    // La página solo tiene enlaces: los datos se autorizan al descargar.
     @GetMapping(REPORT_PATH)
     public String report(@PathVariable long id, Model model) {
-        model.addAttribute("sessionId", id);
+        final ReportSession session = describeReport.describe(id, currentEmail())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        model.addAttribute("reportSession", session);
+        model.addAttribute("openedAt", session.openedAt().atZone(timeZone));
         model.addAttribute("formats", ReportFormat.values());
         return REPORT_VIEW;
     }

@@ -14,16 +14,9 @@ import java.util.Optional;
  *   <li>Componentes: {@code long sessionId}, {@code long window}, {@code String signature}.</li>
  *   <li>{@code static Optional<QrToken> parse(String raw)}</li>
  *   <li>{@code String serialize()}</li>
- *   <li>{@code String signedData()} → {@code sessionId + "." + window} (lo que se firma).</li>
+ *   <li>{@code String signedData()} → {@code sessionId + "." + window} (lo que se firma); la versión
+ *       estática {@code signedData(sessionId, window)} sirve para firmar antes de tener la firma.</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar componentes; separador {@code .} como constante.</li>
- *   <li>{@code parse}: dividir en exactamente 3 partes; números válidos; firma no vacía. Cualquier fallo → {@code Optional.empty()} (sin excepciones hacia afuera).</li>
- *   <li>{@code serialize}: unir con el separador.</li>
- *   <li>// SECURITY: limitar la longitud máxima de {@code raw} antes de procesarlo.</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -61,6 +54,10 @@ public record QrToken(long sessionId, long window, String signature) {
     }
 
     public String signedData() {
+        return signedData(sessionId, window);
+    }
+
+    public static String signedData(long sessionId, long window) {
         return sessionId + SEPARATOR + window;
     }
 }

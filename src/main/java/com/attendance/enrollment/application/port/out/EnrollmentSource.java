@@ -17,12 +17,6 @@ import java.util.List;
  *   <li>{@code List<EnrollmentRow> read(InputStream data)}</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Declarar ambos métodos.</li>
- *   <li>Definir qué pasa con filas inválidas: la implementación las reporta (no las descarta en silencio).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code EnrollmentRow}</li>

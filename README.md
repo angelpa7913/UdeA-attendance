@@ -1,10 +1,12 @@
 # Attendance — registro de asistencia con QR rotativo
 
-El instructor proyecta un QR que cambia cada N segundos. El participante lo escanea, inicia sesión con su cuenta institucional (cualquier proveedor OIDC) y su asistencia queda registrada. Al final, el instructor cierra la sesión y descarga el reporte.
+El instructor proyecta un QR que cambia cada N segundos. El participante lo escanea, inicia sesión con su cuenta institucional (cualquier proveedor OIDC), toca "Registrar mi asistencia" y queda registrada. Al final, el instructor cierra la sesión y descarga el reporte.
 
 Nació para la Universidad de Antioquia, pero **nada del código depende de una institución, un proveedor de login o un motor de base de datos**: todo eso va en configuración.
 
-> Estado: esqueleto. Cada archivo trae un Javadoc-guía (propósito, principio SOLID, entradas/salidas, pasos y dependencias) con la lógica por implementar.
+> Estado: funcional de punta a punta, con pruebas unitarias, web y de integración. Cada archivo conserva su Javadoc (propósito, principio SOLID, entradas/salidas y dependencias).
+>
+> **Poner en producción:** ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) (servidor, PostgreSQL, HTTPS, proveedor de login, copias de seguridad).
 
 ## Requisitos
 
@@ -25,10 +27,10 @@ mvn -v   # debe decir "Java version: 21"
 ```bash
 cp .env.example .env          # completa los valores
 mvn verify                    # compila, Checkstyle y pruebas
-mvn spring-boot:run -Dspring-boot.run.profiles=dev   # H2 + datos de prueba
+mvn spring-boot:run -Pdev     # H2 + datos de prueba (el perfil Maven agrega H2 y activa el perfil dev)
 ```
 
-La aplicación lee `.env` sola (`spring.config.import` en `application.yml`), sin exportar variables en la terminal. Ten en cuenta:
+En los perfiles `dev` y `postgres` la aplicación lee `.env` sola (`spring.config.import` en `application-dev.yml` y `application-postgres.yml`), sin exportar variables en la terminal. Sin perfil (producción) el `.env` no se carga. Ten en cuenta:
 
 - Ejecuta los comandos **desde la raíz del proyecto**: la ruta del `.env` es relativa al directorio de ejecución y, si no lo encuentra, se ignora en silencio.
 - No pongas comillas en los valores: `OIDC_CLIENT_ID="abc"` se leería con las comillas incluidas.
@@ -38,8 +40,8 @@ La aplicación lee `.env` sola (`spring.config.import` en `application.yml`), si
 
 | Comando | Base de datos | Datos de prueba | Para qué |
 |---------|---------------|-----------------|----------|
-| `-Dspring-boot.run.profiles=dev` | H2 en memoria | Sí | Desarrollo diario, sin instalar nada |
-| `-Dspring-boot.run.profiles=dev,postgres` | PostgreSQL (`DB_URL`) | Sí | Comprobar que las migraciones son SQL portable |
+| `-Pdev` | H2 en memoria | Sí | Desarrollo diario, sin instalar nada |
+| `-Pdev -Dspring-boot.run.profiles=dev,postgres` | PostgreSQL (`DB_URL`) | Sí | Comprobar que las migraciones son SQL portable |
 | sin perfil | PostgreSQL (`DB_URL`) | No | Producción |
 
 ### PostgreSQL local con Docker
@@ -48,11 +50,11 @@ La aplicación lee `.env` sola (`spring.config.import` en `application.yml`), si
 
 ```bash
 docker compose up -d                                       # inicia PostgreSQL (127.0.0.1:5432)
-mvn spring-boot:run -Dspring-boot.run.profiles=dev,postgres
+mvn spring-boot:run -Pdev -Dspring-boot.run.profiles=dev,postgres
 docker compose down                                        # detiene; con -v borra también los datos
 ```
 
-A diferencia de H2, los datos persisten entre reinicios: Flyway no vuelve a aplicar V1–V4, y los datos de prueba (migración repetible) solo se recargan cuando Flyway detecta un cambio. Si cambias los correos del `.env` y no aparecen, empieza de cero con `docker compose down -v`.
+A diferencia de H2, los datos persisten entre reinicios: Flyway no vuelve a aplicar las migraciones versionadas, y los datos de prueba (migración repetible) solo se recargan cuando Flyway detecta un cambio. Si cambias los correos del `.env` y no aparecen, empieza de cero con `docker compose down -v`.
 
 ## Configuración
 
@@ -62,11 +64,14 @@ Todo lo específico de una institución está en `src/main/resources/application
 |-----------|----------|
 | `attendance.institution-name` | Nombre que se muestra en las vistas |
 | `attendance.allowed-email-domains` | Dominios de correo que pueden iniciar sesión |
-| `attendance.instructor-emails` | Instructores iniciales (`INSTRUCTOR_EMAILS`, separados por comas): pueden importar su primer curso. Después, tener cursos a su nombre basta |
+| `attendance.instructor-emails` | Instructores iniciales (`INSTRUCTOR_EMAILS`, separados por comas): pueden importar su primer curso. Después, tener cursos a su nombre basta. El rol se calcula al iniciar sesión: un cambio aplica desde el siguiente login |
+| `attendance.login.require-verified-email` | `true` por defecto: solo entran correos con `email_verified=true`. Ponerlo en `false` solo con un proveedor que no envía el claim y no deja editar el correo |
 | `attendance.qr.window-seconds` | Cada cuántos segundos cambia el QR |
 | `attendance.qr.tolerance-windows` | Ventanas anteriores aceptadas (latencia al escanear) |
-| `attendance.qr.login-grace-seconds` | Plazo para terminar el login si el participante escaneó sin sesión iniciada |
+| `attendance.qr.login-grace-seconds` | Plazo entre el escaneo y el toque en "Registrar mi asistencia" (incluye el login si hacía falta) |
+| `attendance.qr.image-size` | Lado en píxeles de la imagen del QR |
 | `attendance.session.max-duration-minutes` | Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor olvide cerrarla |
+| `attendance.time-zone` | Zona horaria de las horas que ve el usuario (reporte CSV y pantalla del participante); `ATTENDANCE_TIME_ZONE`. En la base todo se guarda en UTC |
 
 Variables de entorno (ver `.env.example`): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_ISSUER_URI`.
 
@@ -86,7 +91,7 @@ Monolito modular (un solo `.jar`) con arquitectura hexagonal dentro de cada mód
 
 ```
 com.attendance
-├── shared       kernel abierto: DomainError, AttendanceProperties, Clock
+├── shared       kernel abierto: EmailAddress, EmailDomainPolicy, AttendanceProperties, Clock
 ├── identity     login OIDC, restricción por dominio, usuario actual
 ├── enrollment   participantes, cursos, inscripciones, importación CSV
 ├── session      abrir/cerrar sesión, token QR firmado (HMAC-SHA256)
@@ -119,7 +124,7 @@ reporting ───────────────────────�
 ```
 token     = sessionId.window.signature
 window    = epochSeconds(clock) / windowSeconds
-signature = Base64Url(HMAC-SHA256(sessionSecret, sessionId + "." + window))
+signature = Base64Url(HMAC-SHA256(Base64Decode(sessionSecret), sessionId + "." + window))
 ```
 
 Es válido si `window` es la actual o está hasta `toleranceWindows` atrás. La firma se compara en tiempo constante. El secreto nunca sale del servidor. La rotación no usa hilos: el servidor calcula el token del momento y el navegador recarga la imagen con `setInterval`.
@@ -133,7 +138,9 @@ Cada módulo es dueño de sus tablas; ninguno escribe en las de otro. Migracione
 | enrollment | `participants`, `courses`, `enrollments` |
 | session | `sessions` |
 | attendance | `attendance_records` (PK `(session_id, participant_id)`) |
-| reporting | solo lectura de la vista `attendance_report` |
+| reporting | solo lectura de las vistas `report_sessions` y `attendance_report` |
+
+Única excepción a "cada módulo solo toca lo suyo": al abrir una sesión, `session` bloquea la fila del curso (`SELECT id FROM courses ... FOR UPDATE`) para que un doble clic no abra dos sesiones. No lee ni modifica sus datos.
 
 ## Cómo agregar un módulo
 
@@ -147,34 +154,6 @@ Extensiones típicas sin tocar código existente:
 - **Nuevo formato de reporte:** valor en `ReportFormat` + clase `implements ReportExporter`.
 - **Nueva fuente de inscritos:** clase `implements EnrollmentSource`.
 - **Otro proveedor de login:** solo YAML.
-
-## Orden sugerido de implementación
-
-Regla general: `shared` → `domain` → `application` → `infrastructure` → `web`, escribiendo la prueba de cada servicio junto con él.
-
-1. **shared**: `DomainError`, `AttendanceProperties`, `ClockConfig`. Verifica que la app arranca con el perfil dev.
-2. **Migraciones** `V1`–`V4` y `R__dev_seed.sql`. Arranca en dev y revisa las tablas en la consola de H2 (`/h2-console`).
-3. **identity**
-   1. `EmailAddress`, `EmailDomainPolicy`, `Role`
-   2. `AuthenticatedUserProvider`, `GetCurrentUserService` + `GetCurrentUserServiceTest`
-   3. `SecurityConfig`, `DomainRestrictedOidcUserService`, `OidcAuthenticatedUserProvider` → prueba el login real
-4. **enrollment**
-   1. `Participant`, `Course`, `Enrollment`
-   2. Puertos, `CheckEnrollmentService` + prueba, `ListInstructorCoursesService`
-   3. Entidades JPA, mapper, repositorios, `EnrollmentPersistenceAdapter`
-   4. `EnrollmentInstructorDirectory` (ya puedes entrar como instructor)
-   5. `CsvEnrollmentSource`, `ImportEnrollmentsService`, `CourseController`, `instructor/courses.html`
-5. **session**
-   1. `TimeWindow`, `QrToken` + `QrTokenTest`
-   2. `ClassSession`, puertos, `HmacTokenSigner`, `SecureRandomSecretGenerator`
-   3. `StartSessionService`, `GetCurrentTokenService`, `ValidateTokenService` + `ValidateTokenServiceTest`, `CloseSessionService`
-   4. Persistencia, `ZxingQrImageRenderer`, `SessionController`, `instructor/session.html`, `qr-rotator.js`
-6. **attendance**
-   1. `RegistrationResult`, `AttendanceRecord`
-   2. `RegisterAttendanceService` + `RegisterAttendanceServiceTest` (un caso por resultado)
-   3. Persistencia, `AttendanceController`, `attend/result.html` → prueba el flujo completo con el celular
-7. **reporting**: `ReportRow`, `CsvReportExporter`, `GenerateReportService` + prueba, `JpaReportDataSource`, `ReportController`, `instructor/report.html`
-8. Quita `@Disabled` de `ModularityTest` y `ArchitectureTest` y corrige lo que reporten.
 
 ## Reglas del código
 

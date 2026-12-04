@@ -1,7 +1,5 @@
 package com.attendance.session.infrastructure.persistence;
 
-import java.util.Optional;
-
 import com.attendance.session.domain.ClassSession;
 
 /**
@@ -16,12 +14,6 @@ import com.attendance.session.domain.ClassSession;
  *   <li>{@code toDomain(SessionJpaEntity)}, {@code toJpa(ClassSession)}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Métodos estáticos y constructor privado, o {@code @Component}.</li>
- *   <li>{@code closedAt} nulo en BD ↔ {@code Optional.empty()} en dominio.</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code ClassSession}, {@code SessionJpaEntity}</li>
@@ -34,7 +26,7 @@ public final class SessionMapper {
 
     static ClassSession toDomain(SessionJpaEntity entity) {
         return ClassSession.restore(entity.getId(), entity.getCourseId(), entity.getInstructorEmail(),
-                entity.getSecret(), entity.getOpenedAt(), Optional.ofNullable(entity.getClosedAt()));
+                entity.getSecret(), entity.getOpenedAt(), entity.getClosedAt());
     }
 
     static SessionJpaEntity toJpa(ClassSession session) {

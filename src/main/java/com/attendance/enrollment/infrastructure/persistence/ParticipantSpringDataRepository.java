@@ -1,6 +1,7 @@
 package com.attendance.enrollment.infrastructure.persistence;
 
-import java.util.Optional;
+import java.util.Collection;
+import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -13,14 +14,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>Métodos sugeridos: {@code Optional<ParticipantJpaEntity> findByEmail(String email)}.</li>
+ *   <li>Métodos: {@code findByEmailIn} (importación por lotes).</li>
  * </ul>
- *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Extender {@code JpaRepository<ParticipantJpaEntity, ...>} con el tipo de id correcto.</li>
- *   <li>Preferir métodos derivados; si usas {@code @Query}, que sea JPQL (portable entre motores).</li>
- * </ol>
  *
  * <h2>Depende de</h2>
  * <ul>
@@ -29,5 +24,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
  */
 public interface ParticipantSpringDataRepository extends JpaRepository<ParticipantJpaEntity, Long> {
 
-    Optional<ParticipantJpaEntity> findByEmail(String email);
+    List<ParticipantJpaEntity> findByEmailIn(Collection<String> emails);
 }

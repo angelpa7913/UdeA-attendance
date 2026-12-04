@@ -15,13 +15,6 @@ import java.time.Instant;
  *   <li>Casos: {@code Registered(sessionId, registeredAt)}, {@code InvalidToken}, {@code SessionClosed}, {@code NotEnrolled}, {@code AlreadyRegistered}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>Agregar componentes a {@code Registered} (por ejemplo {@code long sessionId}, {@code Instant registeredAt}).</li>
- *   <li>Opcional: método {@code default String messageKey()} para la vista (o resolverlo en el controlador con {@code switch}).</li>
- *   <li>En el controlador usar {@code switch} con pattern matching sobre el sealed interface (sin {@code default}).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>Nada (solo {@code java.time}).</li>

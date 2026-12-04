@@ -28,17 +28,6 @@ import com.attendance.shared.config.AttendanceProperties;
  *   <li>Salida: {@code Optional<ValidatedSession>}.</li>
  * </ul>
  *
- * <h2>Pasos a implementar</h2>
- * <ol>
- *   <li>{@code @Service}. Constructor con {@code SessionRepository}, {@code TokenSigner}, {@code AttendanceProperties}, {@code Clock}.</li>
- *   <li>{@code QrToken.parse(raw)}; vacío → vacío.</li>
- *   <li>Buscar la sesión por {@code token.sessionId()}; no existe → vacío.</li>
- *   <li>// SECURITY: {@code signer.verify(token.signedData(), token.signature(), session.secret())}; falso → vacío.</li>
- *   <li>Ventana actual con el {@code Clock}; si {@code token.window} no está dentro de {@code toleranceWindows} → vacío.</li>
- *   <li>Devolver {@code ValidatedSession(id, courseId, session.isOpen())}.</li>
- *   <li>Verificar la firma ANTES de mirar la ventana o el estado (no revelar información a quien no tiene firma válida).</li>
- * </ol>
- *
  * <h2>Depende de</h2>
  * <ul>
  *   <li>{@code SessionRepository}, {@code TokenSigner} (port.out)</li>
