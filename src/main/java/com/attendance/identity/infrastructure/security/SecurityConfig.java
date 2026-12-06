@@ -46,7 +46,7 @@ public class SecurityConfig {
 
     // "/attend" es pública para validar el QR antes del login (vence en segundos); "/attend/confirm",
     // que es la que registra, sigue protegida.
-    private static final String[] PUBLIC_PATHS = {"/", "/attend", "/css/**", "/js/**", "/error"};
+    private static final String[] PUBLIC_PATHS = {"/", "/attend", "/css/**", "/js/**", "/favicon.svg", "/error"};
     private static final String INSTRUCTOR_PATHS = "/instructor/**";
     private static final String LOGOUT_SUCCESS_URL = "/";
     private static final String SESSION_COOKIE = "JSESSIONID";

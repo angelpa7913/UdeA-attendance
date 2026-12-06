@@ -8,12 +8,17 @@
  *
  * Páginas con diseño propio (clase en <body>):
  *   - page-projection: pantalla que se proyecta; el QR ocupa lo más posible.
- *   - page-result: lo que ve el participante en el celular tras escanear.
+ *   - page-center: una tarjeta centrada en la pantalla (portada, errores y lo que ve el participante
+ *     en el celular al confirmar y tras escanear).
+ *   - page-home: además de page-center, el halo de color de la portada.
+ *
+ * Piezas comunes (templates/fragments/layout.html): .site-header, el encabezado de casi todas las páginas.
  */
 
 :root {
     --accent: #7c3aed; /* morado */
     --accent-contrast: #ffffff;
+    --accent-soft: #f1eafe; /* fondo tenue del acento: íconos, avatar, degradado */
     --bg: #f6f7f9;
     --surface: #ffffff;
     --text: #1d2125;
@@ -27,6 +32,9 @@
     --error-bg: #fdecea;
     --radius: 12px;
     --gap: 1rem;
+    --shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 8px 24px rgb(16 24 40 / 0.08);
+    --header-height: 3.75rem;
+    --content-width: 960px;
     color-scheme: light dark;
 }
 
@@ -34,6 +42,7 @@
     :root {
         --accent: #b794f6; /* morado claro: se lee bien sobre fondo oscuro */
         --accent-contrast: #0d1117;
+        --accent-soft: #241a3a;
         --bg: #0d1117;
         --surface: #161b22;
         --text: #e6edf3;
@@ -45,6 +54,7 @@
         --warn-bg: #2b2111;
         --error: #ff7b72;
         --error-bg: #2d1416;
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     }
 }
 
@@ -66,7 +76,7 @@ body {
 }
 
 main {
-    max-width: 960px;
+    max-width: var(--content-width);
     margin: 0 auto;
     padding: 2rem 1rem 3rem;
 }
@@ -86,6 +96,10 @@ a {
     color: var(--accent);
 }
 
+.muted {
+    color: var(--muted);
+}
+
 section {
     margin-bottom: var(--gap);
 }
@@ -96,6 +110,184 @@ code {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 4px;
+}
+
+/* ---------- Encabezado común ---------- */
+
+/* El relleno lateral alinea el contenido del encabezado con el de <main> (mismo ancho máximo). */
+.site-header {
+    display: flex;
+    height: var(--header-height);
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0 max(1rem, calc((100% - var(--content-width)) / 2 + 1rem));
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.brand svg {
+    flex: none;
+    color: var(--accent);
+}
+
+.brand path {
+    stroke: var(--accent-contrast);
+}
+
+.brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.site-nav {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 1rem;
+}
+
+.site-nav a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.site-nav a:hover {
+    text-decoration: underline;
+}
+
+/* Menú de usuario: la inicial abre un panel con el nombre, el correo y "Cerrar sesión". */
+.user-menu {
+    position: relative;
+}
+
+.user-menu summary {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.15rem 0.3rem 0.15rem 0.15rem;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 999px;
+    list-style: none;
+}
+
+.user-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.user-menu summary:hover,
+.user-menu[open] summary {
+    background: var(--accent-soft);
+}
+
+/* Doble clase a propósito: .avatar (3rem, portada) está más abajo en el archivo y si no le ganaría. */
+.avatar.avatar-sm {
+    width: 1.85rem;
+    height: 1.85rem;
+    font-size: 0.85rem;
+}
+
+.user-menu[open] .user-menu-chevron {
+    transform: rotate(180deg);
+}
+
+.user-menu-panel {
+    position: absolute;
+    z-index: 10;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    width: max-content;
+    min-width: 12rem;
+    max-width: min(17rem, calc(100vw - 2rem));
+    padding: 0.3rem;
+    font-size: 0.875rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.user-menu-info {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0.3rem;
+    padding: 0.4rem 0.6rem 0.55rem;
+    line-height: 1.35;
+    border-bottom: 1px solid var(--border);
+}
+
+.user-menu-info span {
+    overflow: hidden;
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-menu form {
+    margin: 0;
+}
+
+/* Opción del menú: fila a lo ancho, sin el aspecto de botón principal. */
+.menu-item {
+    display: flex;
+    width: 100%;
+    min-height: 34px;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+    text-align: left;
+    background: transparent;
+    border: none;
+    border-radius: calc(var(--radius) - 4px);
+}
+
+.menu-item:hover {
+    color: var(--error);
+    background: var(--error-bg);
+    filter: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .user-menu[open] .user-menu-panel {
+        animation: menu-in 150ms ease-out;
+    }
+
+    .user-menu-chevron {
+        transition: transform 150ms;
+    }
+}
+
+@keyframes menu-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+}
+
+/* ---------- Tarjeta ---------- */
+
+.card {
+    padding: 2rem 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    box-shadow: var(--shadow);
 }
 
 /* ---------- Botones y enlaces con forma de botón ---------- */
@@ -120,8 +312,41 @@ button:hover,
     filter: brightness(1.08);
 }
 
+button:active,
+.button:active {
+    transform: translateY(1px);
+}
+
+/* Botón a todo el ancho (acción principal de una tarjeta). Admite un ícono SVG antes del texto. */
+.button-block {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+/* Acción terciaria con aspecto de enlace (por ejemplo "Cerrar sesión" en la portada). */
+.button-link {
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border-color: transparent;
+}
+
+.button-link:hover {
+    color: var(--text);
+    text-decoration: underline;
+    filter: none;
+}
+
 button:focus-visible,
 a:focus-visible,
+summary:focus-visible,
+.action-card:focus-visible,
 input:focus-visible {
     outline: 3px solid var(--accent);
     outline-offset: 2px;
@@ -132,6 +357,15 @@ input:focus-visible {
     color: var(--text);
     background: transparent;
     border-color: var(--border);
+}
+
+/* Destructiva (cerrar la sesión de asistencia): discreta, pero se pone roja al pasar el mouse. */
+.button-danger:hover,
+.button-danger:focus-visible {
+    color: var(--error);
+    background: var(--error-bg);
+    border-color: var(--error);
+    filter: none;
 }
 
 form {
@@ -147,7 +381,59 @@ input[type="file"] {
     border-radius: var(--radius);
 }
 
-/* ---------- Tablas (lista de cursos) ---------- */
+/* Botón propio del selector de archivos, con los colores de la app. */
+input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    font-weight: 600;
+    color: var(--accent);
+    cursor: pointer;
+    background: var(--accent-soft);
+    border: none;
+    border-radius: calc(var(--radius) - 4px);
+}
+
+/* Zona grande y punteada: el propio input la ocupa, así hacer clic o soltar un archivo encima funciona sin JS. */
+.dropzone {
+    display: block;
+    width: 100%;
+    padding: 2rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    border-width: 2px;
+}
+
+.dropzone:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+/* Etiqueta pequeña de color (código de curso, contadores). */
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 999px;
+}
+
+/* Título de página con un dato al lado (por ejemplo, cuántos cursos hay). */
+.page-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-title h1 {
+    margin: 0;
+}
+
+/* ---------- Tablas ---------- */
 
 table {
     width: 100%;
@@ -181,29 +467,25 @@ td form {
     margin: 0;
 }
 
-/* En el celular cada curso se muestra como una tarjeta en vez de una fila. */
-@media (max-width: 640px) {
-    thead {
-        display: none;
-    }
+/* Tabla ancha (ejemplo del CSV): se desplaza de lado en el celular en vez de desbordar la página. */
+.table-scroll {
+    overflow-x: auto;
+    border-radius: var(--radius);
+}
 
-    table,
-    tbody,
-    tr,
-    td {
-        display: block;
-        width: 100%;
-    }
+.csv-example {
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
 
-    tr {
-        padding: 0.5rem 0;
-        border-bottom: 1px solid var(--border);
-    }
+.csv-example th {
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    text-transform: none;
+    letter-spacing: 0;
+}
 
-    td {
-        padding: 0.25rem 0.75rem;
-        border: none;
-    }
+.csv-example td {
+    color: var(--muted);
 }
 
 /* ---------- Mensajes (login fallido, resultados) ---------- */
@@ -240,43 +522,635 @@ td form {
     margin: 0.25rem 0;
 }
 
-/* ---------- Resultado del escaneo (celular) ---------- */
+/* ---------- Mis cursos ---------- */
 
-.page-result main {
+.course-grid {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    list-style: none;
+}
+
+.course-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 1.25rem;
+}
+
+.course-card h2 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+
+/* El botón queda abajo aunque los nombres ocupen distinto número de líneas. */
+.course-card form {
+    width: 100%;
+    margin: auto 0 0;
+    padding-top: 0.5rem;
+}
+
+.empty-state svg {
+    color: var(--accent);
+}
+
+.empty-state h2 {
+    margin: 0.75rem 0 0.25rem;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.import-result {
+    margin-bottom: 1.5rem;
+}
+
+.import-result h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.import-stats {
+    display: flex;
+    gap: 2.5rem;
+}
+
+.import-stats p {
+    margin: 0;
+}
+
+.import-stats strong {
+    display: block;
+    font-size: 2rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.import-result summary {
+    margin-top: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.import-card {
+    margin-top: 2rem;
+    padding: 0 1.5rem;
+}
+
+.import-card[open] {
+    padding-bottom: 1.5rem;
+}
+
+.import-card summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 1.1rem 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.import-card summary::-webkit-details-marker {
+    display: none;
+}
+
+.import-card summary svg {
+    color: var(--accent);
+}
+
+/* Flecha que gira al abrir. */
+.import-card summary::after {
+    margin-left: auto;
+    color: var(--muted);
+    content: "▾";
+}
+
+.import-card[open] summary::after {
+    transform: rotate(180deg);
+}
+
+.import-card label {
+    display: block;
+    margin: 1.25rem 0 0.5rem;
+    font-weight: 600;
+}
+
+.import-card form {
+    margin-bottom: 0;
+}
+
+.import-card form button {
+    margin-top: 1rem;
+}
+
+/* ---------- Portada ---------- */
+
+/* Halo tenue del acento arriba de la página, solo con CSS (la CSP no permite imágenes data:). */
+.page-home {
+    background:
+        radial-gradient(60rem 30rem at 50% -10rem, var(--accent-soft), transparent 70%),
+        var(--bg);
+}
+
+/* Tarjeta centrada en la pantalla (portada y errores). */
+.page-center main {
     display: flex;
     min-height: 100vh;
     min-height: 100dvh;
     flex-direction: column;
     justify-content: center;
-    max-width: 32rem;
+    gap: 2rem;
+    max-width: 28rem;
+}
+
+.card-centered {
     text-align: center;
 }
 
-.page-result .message {
-    padding: 2rem 1.25rem;
-    font-size: 1.35rem;
-    font-weight: 600;
-    border-left-width: 1px;
-    border-top-width: 6px;
+/* Con encabezado, lo centrado ocupa el alto que queda debajo de él. */
+.page-center .site-header ~ main {
+    min-height: calc(100dvh - var(--header-height));
 }
 
-.page-result .message-icon {
-    display: block;
-    margin-bottom: 0.5rem;
-    font-size: 3rem;
+/* Código de error (403, 404, 500) grande y tenue, como elemento gráfico de la tarjeta. */
+.error-code {
+    margin: 0 0 0.5rem;
+    font-size: clamp(3.5rem, 14vw, 5rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
     line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    opacity: 0.35;
 }
 
-.page-result .hint {
-    margin-top: var(--gap);
+.error-code ~ .button-block {
+    margin-top: 1.5rem;
+}
+
+.home-icon {
+    display: block;
+    box-sizing: content-box;
+    margin: 0 auto 1rem;
+    padding: 0.9rem;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 50%;
+}
+
+.home-card h1 {
+    margin-bottom: 0.25rem;
+}
+
+.subtitle {
+    margin: 0 0 1.5rem;
     color: var(--muted);
 }
 
-/* Botón de confirmar asistencia: grande y a todo el ancho para tocarlo con el pulgar. */
-.page-result button {
-    width: 100%;
-    min-height: 56px;
+.home-lead {
+    margin: 0 0 1.25rem;
+}
+
+/* El error de login va dentro de la tarjeta, encima del botón. */
+.home-card [role="alert"] {
+    margin-bottom: 1.25rem;
+    text-align: left;
+}
+
+/* Usuario con sesión: inicial en un círculo, nombre y correo. */
+.user {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    text-align: left;
+}
+
+.avatar {
+    display: grid;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    place-items: center;
     font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--accent-contrast);
+    background: var(--accent);
+    border-radius: 50%;
+}
+
+.user-text {
+    min-width: 0;
+}
+
+.user p {
+    margin: 0;
+}
+
+.user-email {
+    overflow: hidden;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Tarjeta-enlace del instructor y aviso del participante: ícono + texto. */
+.action-card,
+.scan-hint {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.action-card {
+    color: var(--text);
+    text-decoration: none;
+}
+
+.action-card:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.action-icon {
+    flex: none;
+    color: var(--accent);
+}
+
+.action-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.action-text span {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.action-arrow {
+    font-size: 1.5rem;
+    color: var(--accent);
+}
+
+.scan-hint {
+    background: var(--accent-soft);
+    border-style: dashed;
+    border-color: var(--accent);
+}
+
+.scan-hint p {
+    margin: 0;
+}
+
+.home-card form {
+    margin: 1rem 0 0;
+}
+
+/* "Cómo funciona": tres pasos en fila (en columna en pantallas angostas). */
+.steps h2 {
+    margin: 0 0 1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.steps ol {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    gap: 1rem;
+    grid-template-columns: repeat(3, 1fr);
+    list-style: none;
+}
+
+.steps li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--muted);
+    text-align: center;
+}
+
+.steps strong {
+    color: var(--text);
+}
+
+.step-number {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    margin-bottom: 0.25rem;
+    place-items: center;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 50%;
+}
+
+@media (max-width: 480px) {
+    .steps ol {
+        grid-template-columns: 1fr;
+    }
+
+    .steps li {
+        display: grid;
+        grid-template-columns: 2rem 1fr;
+        column-gap: 0.75rem;
+        align-items: center;
+        text-align: left;
+    }
+
+    .step-number {
+        grid-row: span 2;
+        margin: 0;
+    }
+}
+
+/* Movimiento solo si el usuario no pidió reducirlo en su sistema. */
+@media (prefers-reduced-motion: no-preference) {
+    .page-center .card {
+        animation: card-in 300ms ease-out both;
+    }
+
+    .check-draw path {
+        animation: check-draw 500ms 250ms ease-out both;
+    }
+
+    .action-card,
+    .action-arrow,
+    button,
+    .button {
+        transition: background-color 150ms, border-color 150ms, transform 150ms, filter 150ms;
+    }
+
+    .action-card:hover .action-arrow {
+        transform: translateX(4px);
+    }
+}
+
+@keyframes check-draw {
+    from {
+        stroke-dashoffset: 21;
+    }
+}
+
+@keyframes card-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+/* ---------- Confirmar asistencia y resultado del escaneo (celular) ---------- */
+
+/* Ícono grande dentro de un círculo del color del resultado. */
+.result-icon {
+    display: grid;
+    width: 5rem;
+    height: 5rem;
+    margin: 0 auto 1rem;
+    place-items: center;
+    border-radius: 50%;
+}
+
+.result-icon svg {
+    width: 2.75rem;
+    height: 2.75rem;
+}
+
+.result-accent {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.result-ok {
+    color: var(--ok);
+    background: var(--ok-bg);
+}
+
+.result-warn {
+    color: var(--warn);
+    background: var(--warn-bg);
+}
+
+.result-error {
+    color: var(--error);
+    background: var(--error-bg);
+}
+
+.result-card h1 {
+    margin-bottom: 0.5rem;
+    font-size: clamp(1.4rem, 6vw, 1.75rem);
+}
+
+.result-time {
+    margin: 0;
+    color: var(--muted);
+}
+
+.result-time strong {
+    display: block;
+    font-size: 2.5rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    color: var(--text);
+}
+
+.hint {
+    margin: 0.75rem 0 0;
+    font-size: 0.95rem;
+    color: var(--muted);
+}
+
+.result-card > .button {
+    margin-top: 1.5rem;
+}
+
+/* Con qué cuenta se registrará la asistencia: inicial y correo. */
+.account {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.5rem 0 1.25rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.account-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    font-size: 0.9rem;
+}
+
+.account-text strong {
+    overflow: hidden;
+    font-size: 1rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Botón de confirmar asistencia: grande para tocarlo con el pulgar. */
+.result-card form {
+    margin: 0;
+}
+
+.result-card form button {
+    min-height: 56px;
+    font-size: 1.15rem;
+}
+
+/* Mientras se envía (confirm-submit.js lo desactiva). */
+button:disabled {
+    cursor: progress;
+    opacity: 0.7;
+    filter: none;
+}
+
+/* El check de "registrada" se dibuja: el trazo mide ~21 unidades y se recorre de 21 a 0. */
+.check-draw path {
+    stroke-dasharray: 21;
+    stroke-dashoffset: 0;
+}
+
+/* ---------- Reporte ---------- */
+
+.report-card h1 {
+    margin-bottom: 1rem;
+    font-size: clamp(1.4rem, 6vw, 1.75rem);
+}
+
+.report-course {
+    margin: 0.5rem 0 1.25rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+/* Datos de la sesión: etiqueta a la izquierda, valor a la derecha. */
+.report-details {
+    margin: 0 0 1.5rem;
+    text-align: left;
+    border-top: 1px solid var(--border);
+}
+
+.report-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.report-details dt {
+    color: var(--muted);
+}
+
+.report-details dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+}
+
+/* La fecha empieza con el día de la semana: "domingo" → "Domingo". */
+.report-details dd::first-letter {
+    text-transform: uppercase;
+}
+
+.report-downloads + .report-downloads {
+    margin-top: 0.75rem;
+}
+
+.report-note {
+    display: flex;
+    gap: 0.6rem;
+    margin: 1.5rem 0 0;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-align: left;
+    background: var(--accent-soft);
+    border-radius: var(--radius);
+}
+
+.report-note code {
+    white-space: nowrap;
+}
+
+.report-note svg {
+    flex: none;
+    margin-top: 0.15rem;
+    color: var(--accent);
+}
+
+.report-card > .button-secondary {
+    margin-top: 1.25rem;
+}
+
+.report-back:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+/* Al pasar el cursor los botones se elevan un poco; la flecha de descarga rebota y la de volver se
+   desplaza hacia la izquierda. Solo si el sistema no pidió menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+    .report-download,
+    .report-back {
+        transition: transform 180ms ease-out, box-shadow 180ms ease-out, color 180ms, border-color 180ms;
+    }
+
+    .report-download:hover,
+    .report-back:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow);
+    }
+
+    .report-download:active,
+    .report-back:active {
+        transform: translateY(0);
+        box-shadow: none;
+    }
+
+    .report-download:hover svg {
+        animation: download-bounce 600ms ease-in-out;
+    }
+
+    .report-back svg {
+        transition: transform 180ms ease-out;
+    }
+
+    .report-back:hover svg {
+        transform: translateX(-4px);
+    }
+}
+
+@keyframes download-bounce {
+    40% {
+        transform: translateY(3px);
+    }
+
+    70% {
+        transform: translateY(-1px);
+    }
 }
 
 /* ---------- Proyección (pantalla del salón) ---------- */
@@ -291,20 +1165,35 @@ td form {
     height: 100vh;
     height: 100dvh;
     padding: 2vmin;
-    gap: 2vmin 4vmin;
-    grid-template-columns: auto minmax(14rem, 1fr);
-    grid-template-rows: auto 1fr auto;
+    gap: 3vmin 6vmin;
+    /* QR a la izquierda; a la derecha título, datos y botón juntos, centrados en vertical (las filas
+       1fr de arriba y abajo absorben el espacio sobrante). Todo el conjunto se centra en la pantalla. */
+    grid-template-columns: auto minmax(20rem, 34rem);
+    grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas:
+        "qr ."
         "qr title"
         "qr stats"
-        "qr actions";
+        "qr actions"
+        "qr .";
+    justify-content: center;
     align-items: center;
 }
 
-.page-projection h1 {
+/* Instrucción grande para los estudiantes y, debajo, de qué sesión se trata. */
+.projection-title {
     grid-area: title;
+}
+
+.projection-title h1 {
+    margin: 0 0 0.5vmin;
+    font-size: clamp(1.5rem, 4.5vmin, 3rem);
+}
+
+.projection-title p {
     margin: 0;
-    font-size: clamp(1.25rem, 3vmin, 2.25rem);
+    font-size: clamp(1rem, 2.5vmin, 1.5rem);
+    color: var(--muted);
 }
 
 /* El QR va siempre sobre blanco, también en modo oscuro: los lectores necesitan contraste. */
@@ -322,9 +1211,12 @@ td form {
     image-rendering: pixelated; /* bordes nítidos al agrandar la imagen */
 }
 
+/* Los dos datos lado a lado; el aviso de conexión ocupa todo el ancho encima de ellos. */
 .page-projection .stats {
+    display: grid;
     grid-area: stats;
-    align-self: center;
+    gap: 2vmin;
+    grid-template-columns: 1fr 1fr;
 }
 
 .page-projection .stats p {
@@ -341,6 +1233,60 @@ td form {
     color: var(--text);
 }
 
+/* Cada dato en su bloque: etiqueta pequeña arriba, número grande abajo. */
+.stat {
+    padding: 2vmin 3vmin;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.stat-label {
+    font-size: clamp(0.85rem, 2vmin, 1.25rem);
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.stat small {
+    font-size: 0.35em;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+/* Barra de cuenta regresiva (<progress> nativo): se vacía hasta que el QR cambia. */
+#countdown-bar {
+    display: block;
+    width: 100%;
+    height: 0.6rem;
+    margin-top: 1vmin;
+    overflow: hidden;
+    appearance: none;
+    background: var(--accent-soft);
+    border: none;
+    border-radius: 999px;
+}
+
+#countdown-bar::-webkit-progress-bar {
+    background: var(--accent-soft);
+}
+
+#countdown-bar::-webkit-progress-value {
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+#countdown-bar::-moz-progress-bar {
+    background: var(--accent);
+    border-radius: 999px;
+}
+
+/* El número crece desde su borde izquierdo (en vertical, desde el centro: ver más abajo). */
+.page-projection #count {
+    transform-origin: left center;
+}
+
 /* Al terminar la sesión qr-rotator.js oculta el QR; sin esto, display: block anularía "hidden". */
 .page-projection #qr[hidden] {
     display: none;
@@ -348,6 +1294,8 @@ td form {
 
 /* Aviso de conexión o de fin de sesión (qr-rotator.js); "hidden" lo oculta mientras no hay nada que decir. */
 .page-projection .stats .message {
+    grid-column: 1 / -1;
+    margin: 0;
     color: var(--warn);
     font-size: clamp(1rem, 2.5vmin, 1.75rem);
 }
@@ -385,6 +1333,39 @@ td form {
 
     .page-projection .stats {
         display: flex;
-        gap: 8vw;
+        gap: 4vw;
+    }
+
+    .page-projection #count {
+        transform-origin: center;
+    }
+}
+
+/* Animaciones de la proyección (qr-rotator.js reinicia las clases), solo si no se pidió menos movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+    .qr-fresh {
+        animation: qr-fade 400ms ease-out;
+    }
+
+    .count-bump {
+        animation: count-bump 700ms ease-out;
+    }
+
+    /* La barra baja de forma continua en vez de a saltos de un segundo. */
+    #countdown-bar::-webkit-progress-value {
+        transition: width 1s linear;
+    }
+}
+
+@keyframes qr-fade {
+    from {
+        opacity: 0.35;
+    }
+}
+
+@keyframes count-bump {
+    30% {
+        color: var(--accent);
+        transform: scale(1.15);
     }
 }

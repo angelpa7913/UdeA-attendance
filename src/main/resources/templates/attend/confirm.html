@@ -5,23 +5,49 @@ Propósito: pide al participante que confirme su asistencia tras escanear el QR 
   SECURITY: el registro lo hace el POST (con token CSRF, que th:action agrega solo), nunca el GET:
   así una vista previa del enlace en un chat o el prefetch del navegador no registran a nadie.
   Modelo: currentUser (para mostrar con qué cuenta se registrará).
+  confirm-submit.js desactiva el botón al enviar (evita el doble toque); sin el script todo funciona igual.
+  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Confirmar asistencia'">Confirmar asistencia</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body class="page-result">
+<head th:replace="~{fragments/layout :: head('Confirmar asistencia')}"></head>
+<body class="page-center">
+    <header th:replace="~{fragments/layout :: header}"></header>
     <main>
-        <form th:action="@{/attend/confirm}" method="post">
-            <button type="submit">Registrar mi asistencia</button>
-        </form>
-        <p class="hint">
-            Se registrará con <strong th:text="${currentUser.email}">correo@ejemplo.com</strong>.
-            Si no es tu cuenta, cierra sesión desde la <a th:href="@{/}">página principal</a> y escanea de nuevo.
-        </p>
+        <section class="card card-centered result-card"
+                 th:with="name=${#strings.isEmpty(currentUser.displayName) ? currentUser.email : currentUser.displayName}">
+            <span class="result-icon result-accent" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>
+                </svg>
+            </span>
+            <h1>Confirma tu asistencia</h1>
+            <p class="muted">Toca el botón para quedar registrado en esta sesión.</p>
+
+            <div class="account">
+                <span class="avatar" aria-hidden="true"
+                      th:text="${#strings.toUpperCase(#strings.substring(name, 0, 1))}">U</span>
+                <span class="account-text">
+                    <span class="muted">Se registrará con</span>
+                    <strong th:text="${currentUser.email}">correo@ejemplo.com</strong>
+                </span>
+            </div>
+
+            <form id="confirm-form" th:action="@{/attend/confirm}" method="post">
+                <button type="submit" class="button-block" data-busy-text="Registrando…">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                    </svg>
+                    <span class="button-label">Registrar mi asistencia</span>
+                </button>
+            </form>
+            <p class="hint">¿No es tu cuenta? Cierra sesión arriba y vuelve a escanear el código.</p>
+        </section>
     </main>
+    <script th:src="@{/js/confirm-submit.js}" defer></script>
 </body>
 </html>

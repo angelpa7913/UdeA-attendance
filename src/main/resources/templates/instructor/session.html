@@ -4,36 +4,41 @@ Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y c
   Modelo: sessionId y windowSeconds.
   Los datos para qr-rotator.js van en atributos data-* (sin variables globales ni scripts en línea, que
   la Content-Security-Policy bloquearía). #connection-status muestra los avisos de conexión o de fin
-  de la sesión.
+  de la sesión. #countdown-bar es un <progress> nativo: qr-rotator.js solo cambia su atributo value
+  (sin estilos en línea) y los lectores de pantalla lo entienden.
   SECURITY: la página no contiene el secreto; solo la imagen del token ya firmado.
   Depende de: SessionController, AttendeeCountController (contador), qr-rotator.js.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Proyección'">Proyección</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Proyección')}"></head>
 <body class="page-projection">
     <main id="projection"
           th:data-qr-url="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}"
           th:data-token-info-url="@{/instructor/sessions/{id}/token-info(id=${sessionId})}"
           th:data-count-url="@{/instructor/sessions/{id}/count(id=${sessionId})}"
           th:data-window-seconds="${windowSeconds}">
-        <h1>
-            <span th:text="${institutionName}">Institución</span> · Sesión <span th:text="${sessionId}">1</span>
-        </h1>
+        <div class="projection-title">
+            <h1>Escanea para registrar tu asistencia</h1>
+            <p><span th:text="${institutionName}">Institución</span> · Sesión <span th:text="${sessionId}">1</span></p>
+        </div>
         <img id="qr" th:src="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}" alt="Código QR de asistencia">
         <div class="stats">
             <!-- Avisos de qr-rotator.js: sin conexión (sigue rotando y reintenta) o sesión terminada. -->
             <p id="connection-status" class="message message-warn" role="status" hidden></p>
-            <p>El código cambia en <strong id="countdown" th:text="${windowSeconds}">0</strong> segundos</p>
-            <!-- aria-live: un lector de pantalla anuncia cuando llega un asistente nuevo. -->
-            <p>Asistentes <strong id="count" aria-live="polite">0</strong></p>
+            <div class="stat">
+                <span class="stat-label">Asistentes</span>
+                <!-- aria-live: un lector de pantalla anuncia cuando llega un asistente nuevo. -->
+                <strong id="count" aria-live="polite">0</strong>
+            </div>
+            <div class="stat">
+                <span class="stat-label">El código cambia en</span>
+                <strong><span id="countdown" th:text="${windowSeconds}">0</span><small> s</small></strong>
+                <progress id="countdown-bar" th:max="${windowSeconds}" th:value="${windowSeconds}"
+                          aria-label="Tiempo hasta el próximo código">0</progress>
+            </div>
         </div>
         <form th:action="@{/instructor/sessions/{id}/close(id=${sessionId})}" method="post">
-            <button type="submit" class="button-secondary">Cerrar sesión de asistencia</button>
+            <button type="submit" class="button-secondary button-danger">Cerrar sesión de asistencia</button>
         </form>
     </main>
     <script th:src="@{/js/qr-rotator.js}" defer></script>

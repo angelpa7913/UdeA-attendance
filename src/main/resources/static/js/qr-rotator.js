@@ -6,7 +6,9 @@
  *
  * Entradas: atributos data-* del elemento #projection: data-qr-url, data-token-info-url,
  *           data-count-url, data-window-seconds.
- * Salidas: cambios en el DOM (#qr, #countdown, #count, #connection-status).
+ * Salidas: cambios en el DOM (#qr, #countdown, #countdown-bar, #count, #connection-status).
+ *          Las animaciones (fundido del QR nuevo, pulso del contador) son clases CSS que se reinician;
+ *          el CSS las desactiva si el sistema pide menos movimiento.
  *
  * Comportamiento ante fallos:
  *   - Error transitorio (sin red, timeout, 5xx del proxy): el QR sigue rotando con el reloj local, se
@@ -31,6 +33,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const countdown = document.getElementById('countdown');
     const count = document.getElementById('count');
     const status = document.getElementById('connection-status');
+    // Opcional: sin la barra, la cuenta regresiva sigue funcionando con el número.
+    const countdownBar = document.getElementById('countdown-bar');
     if (!projection || !qr || !countdown || !count || !status) {
         return;
     }
@@ -44,6 +48,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let remaining = windowSeconds;
     let countdownTimer;
     let countTimer;
+    // null hasta la primera respuesta: al recargar la página no hay pulso por los asistentes que ya estaban.
+    let lastCount = null;
+
+    // Quitar la clase, forzar un reflow y volver a ponerla reinicia la animación CSS aunque ya estuviera puesta.
+    const replayAnimation = (element, className) => {
+        element.classList.remove(className);
+        void element.offsetWidth;
+        element.classList.add(className);
+    };
 
     // El error lleva el código HTTP (si lo hubo) para distinguir "la sesión terminó" de un fallo pasajero.
     // redirect: 'error' hace que una sesión HTTP vencida (redirección al login) cuente como fallo.
@@ -72,11 +85,17 @@ document.addEventListener('DOMContentLoaded', () => {
         clearInterval(countTimer);
         qr.hidden = true;
         countdown.textContent = '–';
+        if (countdownBar) {
+            countdownBar.value = 0;
+        }
         showStatus(ENDED_MESSAGE);
     };
 
     const render = () => {
         countdown.textContent = String(remaining);
+        if (countdownBar) {
+            countdownBar.value = remaining;
+        }
     };
 
     const alignWithServer = async () => {
@@ -115,12 +134,19 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const data = await fetchJson(countUrl);
             count.textContent = String(data.count);
+            if (lastCount !== null && data.count > lastCount) {
+                replayAnimation(count, 'count-bump');
+            }
+            lastCount = data.count;
         } catch (error) {
             if (error.status === HTTP_NOT_FOUND) {
                 clearInterval(countTimer);
             }
         }
     };
+
+    // El navegador sigue mostrando el QR anterior hasta que el nuevo carga; entonces entra con un fundido.
+    qr.addEventListener('load', () => replayAnimation(qr, 'qr-fresh'));
 
     countdownTimer = setInterval(tick, COUNTDOWN_MILLIS);
     countTimer = setInterval(refreshCount, COUNT_REFRESH_MILLIS);

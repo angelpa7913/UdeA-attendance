@@ -2,45 +2,78 @@
 <!--
 Propósito: lo que ve el participante después de escanear (diseño para móvil).
   Modelo: status (enum CheckInStatus, derivado de RegistrationResult en AttendanceController) y, si se registró, registeredAt (ya en la zona attendance.time-zone).
+  Una sola tarjeta: cada caso pone su ícono, título y ayuda; el botón "Volver al inicio" es común.
+  Íconos: SVG en línea, decorativos (aria-hidden): el título ya dice el resultado. El check de
+  "registrada" se dibuja con una animación CSS que se desactiva si el sistema pide menos movimiento.
   SECURITY: no mostrar el token ni detalles técnicos del fallo.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Registro'">Registro</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body class="page-result">
-    <main th:switch="${status}">
-        <!-- El ícono es decorativo (aria-hidden): el texto ya dice el resultado. -->
-        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).REGISTERED}" class="message message-ok" role="status">
-            <span class="message-icon" aria-hidden="true">✓</span>
-            Asistencia registrada a las
-            <strong th:text="${#temporals.format(registeredAt, 'HH:mm')}">00:00</strong>
-        </div>
-        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).ALREADY_REGISTERED}" class="message message-ok" role="status">
-            <span class="message-icon" aria-hidden="true">✓</span>
-            Ya habías registrado tu asistencia
-        </div>
-        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).INVALID_TOKEN}">
-            <div class="message message-warn" role="status">
-                <span class="message-icon" aria-hidden="true">↻</span>
-                QR inválido o vencido, escanea de nuevo
-            </div>
-            <p class="hint">El código cambia cada pocos segundos: escanea el que está en pantalla ahora.</p>
-        </div>
-        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).SESSION_CLOSED}" class="message message-error" role="status">
-            <span class="message-icon" aria-hidden="true">✕</span>
-            La sesión ya fue cerrada
-        </div>
-        <div th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).NOT_ENROLLED}">
-            <div class="message message-error" role="status">
-                <span class="message-icon" aria-hidden="true">✕</span>
-                No estás inscrito en este curso
-            </div>
-            <p class="hint">Si crees que es un error, avísale a tu instructor.</p>
-        </div>
+<head th:replace="~{fragments/layout :: head('Registro')}"></head>
+<body class="page-center">
+    <header th:replace="~{fragments/layout :: header}"></header>
+    <main>
+        <section class="card card-centered result-card" role="status" th:switch="${status}">
+            <th:block th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).REGISTERED}">
+                <span class="result-icon result-ok" aria-hidden="true">
+                    <svg class="check-draw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                    </svg>
+                </span>
+                <h1>Asistencia registrada</h1>
+                <p class="result-time">
+                    a las <strong th:text="${#temporals.format(registeredAt, 'HH:mm')}">00:00</strong>
+                </p>
+                <p class="hint">Listo, ya puedes cerrar esta pestaña.</p>
+            </th:block>
+
+            <th:block th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).ALREADY_REGISTERED}">
+                <span class="result-icon result-ok" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+                    </svg>
+                </span>
+                <h1>Ya habías registrado tu asistencia</h1>
+                <p class="hint">No tienes que hacer nada más en esta sesión.</p>
+            </th:block>
+
+            <th:block th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).INVALID_TOKEN}">
+                <span class="result-icon result-warn" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                        <path d="M21 3v6h-6"/>
+                    </svg>
+                </span>
+                <h1>QR inválido o vencido, escanea de nuevo</h1>
+                <p class="hint">El código cambia cada pocos segundos: escanea el que está en pantalla ahora.</p>
+            </th:block>
+
+            <th:block th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).SESSION_CLOSED}">
+                <span class="result-icon result-error" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 7l10 10M17 7L7 17"/>
+                    </svg>
+                </span>
+                <h1>La sesión ya fue cerrada</h1>
+                <p class="hint">El instructor terminó el registro de esta sesión.</p>
+            </th:block>
+
+            <th:block th:case="${T(com.attendance.attendance.infrastructure.web.CheckInStatus).NOT_ENROLLED}">
+                <span class="result-icon result-error" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 7l10 10M17 7L7 17"/>
+                    </svg>
+                </span>
+                <h1>No estás inscrito en este curso</h1>
+                <p class="hint">Si crees que es un error, avísale a tu instructor.</p>
+            </th:block>
+
+            <a class="button button-secondary button-block" th:href="@{/}">Volver al inicio</a>
+        </section>
     </main>
 </body>
 </html>

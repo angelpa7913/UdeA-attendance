@@ -2,62 +2,106 @@
 <!--
 Propósito: lista de cursos del instructor y formulario para importar inscritos.
   Modelo: courses (List<CourseSummary>) e importSummary (opcional, flash attribute tras importar).
-  - Por cada curso: POST /instructor/sessions con courseId oculto → "Iniciar sesión de asistencia".
+  - Por cada curso, una tarjeta: POST /instructor/sessions con courseId oculto → "Iniciar sesión de asistencia".
   - Importación: multipart POST /instructor/courses/import (CSV) y, después, importadas, omitidas y errores.
+    Va en un <details> plegable (sin JavaScript), abierto de entrada si aún no hay cursos.
   SECURITY: todos los formularios POST llevan el token CSRF (th:action lo agrega solo).
+  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
   Depende de: CourseController, SessionController.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Mis cursos'">Mis cursos</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragments/layout :: head('Mis cursos')}"></head>
 <body>
+    <header th:replace="~{fragments/layout :: header}"></header>
     <main>
-        <h1>Mis cursos</h1>
-        <section th:if="${importSummary}">
-            <h2>Resultado de la importación</h2>
-            <p>
-                Importadas: <strong th:text="${importSummary.imported}">0</strong>,
-                omitidas: <strong th:text="${importSummary.skipped}">0</strong>
-            </p>
-            <ul th:unless="${#lists.isEmpty(importSummary.errors)}">
-                <li th:each="error : ${importSummary.errors}" th:text="${error}">Error</li>
-            </ul>
+        <div class="page-title">
+            <h1>Mis cursos</h1>
+            <span class="badge" th:unless="${#lists.isEmpty(courses)}" th:text="${#lists.size(courses)}">1</span>
+        </div>
+
+        <!-- Resultado de la última importación: verde si todo entró, amarillo si hubo filas con error. -->
+        <section th:if="${importSummary}" role="status"
+                 th:class="${#lists.isEmpty(importSummary.errors)} ? 'message message-ok import-result' : 'message message-warn import-result'">
+            <h2>Importación terminada</h2>
+            <div class="import-stats">
+                <p><strong th:text="${importSummary.imported}">0</strong> importadas</p>
+                <p><strong th:text="${importSummary.skipped}">0</strong> omitidas</p>
+            </div>
+            <details th:unless="${#lists.isEmpty(importSummary.errors)}">
+                <summary th:text="'Ver ' + ${#lists.size(importSummary.errors)} + ' filas con error'">Ver errores</summary>
+                <ul>
+                    <li th:each="error : ${importSummary.errors}" th:text="${error}">Error</li>
+                </ul>
+            </details>
         </section>
 
-        <p th:if="${#lists.isEmpty(courses)}">No tienes cursos.</p>
-        <table th:unless="${#lists.isEmpty(courses)}">
-            <thead>
-                <tr><th>Código</th><th>Grupo</th><th>Nombre</th><th></th></tr>
-            </thead>
-            <tbody>
-                <tr th:each="course : ${courses}">
-                    <td th:text="${course.code}">Código</td>
-                    <td th:text="${course.group}">Grupo</td>
-                    <td th:text="${course.name}">Nombre</td>
-                    <td>
-                        <form th:action="@{/instructor/sessions}" method="post">
-                            <input type="hidden" name="courseId" th:value="${course.id}">
-                            <button type="submit">Iniciar sesión de asistencia</button>
-                        </form>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+        <section class="card card-centered empty-state" th:if="${#lists.isEmpty(courses)}">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+            <h2>Aún no tienes cursos</h2>
+            <p class="muted">Importa un archivo CSV con tus inscritos y los cursos aparecerán aquí.</p>
+        </section>
 
-        <h2>Importar inscritos</h2>
-        <p>
-            Archivo CSV (separado por comas o por punto y coma, como lo guarda Excel), con las columnas
-            <code>email, full_name, course_code, course_group, course_name</code>
-            y, de forma opcional, <code>external_id</code>.
-        </p>
-        <form th:action="@{/instructor/courses/import}" method="post" enctype="multipart/form-data">
-            <input type="file" name="file" accept=".csv" required>
-            <button type="submit">Importar</button>
-        </form>
+        <ul class="course-grid" th:unless="${#lists.isEmpty(courses)}">
+            <li class="card course-card" th:each="course : ${courses}">
+                <span class="badge" th:text="${course.code} + ' · ' + ${course.group}">DEMO-101 · 01</span>
+                <h2 th:text="${course.name}">Nombre del curso</h2>
+                <form th:action="@{/instructor/sessions}" method="post">
+                    <input type="hidden" name="courseId" th:value="${course.id}">
+                    <button type="submit" class="button-block">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>
+                        </svg>
+                        Iniciar sesión de asistencia
+                    </button>
+                </form>
+            </li>
+        </ul>
+
+        <details class="card import-card" id="import" th:open="${#lists.isEmpty(courses)}">
+            <summary>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <path d="M17 8l-5-5-5 5"/>
+                    <path d="M12 3v12"/>
+                </svg>
+                Importar inscritos
+            </summary>
+            <p>
+                Sube un archivo CSV separado por comas o por punto y coma (como lo guarda Excel), con estas
+                columnas. La última, <code>external_id</code>, es opcional.
+            </p>
+            <div class="table-scroll">
+                <table class="csv-example">
+                    <thead>
+                        <tr>
+                            <th>email</th><th>full_name</th><th>course_code</th>
+                            <th>course_group</th><th>course_name</th><th>external_id</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>ana@ejemplo.edu</td><td>Ana Pérez</td><td>MAT-101</td>
+                            <td>01</td><td>Cálculo I</td><td>1001</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <form th:action="@{/instructor/courses/import}" method="post" enctype="multipart/form-data">
+                <label for="import-file">Archivo CSV</label>
+                <!-- El input ocupa toda la zona punteada: se puede hacer clic o soltar el archivo encima. -->
+                <input id="import-file" class="dropzone" type="file" name="file" accept=".csv" required>
+                <button type="submit">Importar</button>
+            </form>
+        </details>
     </main>
 </body>
 </html>

@@ -1,58 +1,124 @@
 <!DOCTYPE html>
 <!--
-Propósito: página pública de inicio.
-  Modelo: institutionName (InstitutionModelAdvice), loginPath (LoginLinkAdvice), currentUser
-  (HomeController, solo si hay sesión) y, tras un login fallido, loginError y allowedDomains.
-  - Sin sesión: botón "Iniciar sesión" (loginPath).
-  - Instructor: enlace a /instructor/courses. Participante: "Escanea el QR que proyecta tu instructor".
-  - Con sesión: botón "Cerrar sesión" (POST /logout; th:action agrega el token CSRF).
+Propósito: página pública de inicio: una tarjeta centrada y, sin sesión, "Cómo funciona" en 3 pasos.
+  Modelo: institutionName (InstitutionModelAdvice), loginPath (LoginLinkAdvice), allowedDomains
+  (HomeController, siempre), currentUser (HomeController, solo si hay sesión) y, tras un login
+  fallido, loginError.
+  - Sin sesión: dominios permitidos y botón "Iniciar sesión" (loginPath).
+  - Instructor: tarjeta-enlace a /instructor/courses. Participante: "Escanea el QR que proyecta tu instructor".
+  - Con sesión: inicial del nombre (o del correo si no hay nombre) y botón "Cerrar sesión" (POST
+    /logout; th:action agrega el token CSRF).
   El rol no es una authority de Spring Security, por eso se decide con currentUser.instructor.
+  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea ni
+  imágenes data:). Son decorativos (aria-hidden): el texto ya lo dice todo.
   Depende de: HomeController.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Asistencia'">Asistencia</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body>
+<head th:replace="~{fragments/layout :: head('Asistencia')}"></head>
+<body class="page-home page-center">
     <main>
-        <h1 th:text="${institutionName}">Institución</h1>
+        <section class="card card-centered home-card">
+            <!-- Celular con un código QR en la pantalla. -->
+            <svg class="home-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="2" width="12" height="20" rx="2.5"/>
+                <rect x="8.5" y="6" width="3" height="3" rx="0.5"/>
+                <rect x="12.5" y="6" width="3" height="3" rx="0.5"/>
+                <rect x="8.5" y="10" width="3" height="3" rx="0.5"/>
+                <path d="M12.5 10h3v3M12.5 13h1"/>
+                <path d="M11 18.5h2"/>
+            </svg>
+            <h1 th:text="${institutionName}">Institución</h1>
+            <p class="subtitle">Registro de asistencia</p>
 
-        <!-- Login fallido (LoginFailureHandler). El código nunca se imprime: solo elige el mensaje. -->
-        <section id="login-error" role="alert" th:if="${loginError != null}" th:switch="${loginError}">
-            <div th:case="'email_domain_not_allowed'">
-                <p>No pudiste entrar porque tu correo no pertenece a la institución.</p>
-                <p>
-                    <!-- En una sola línea a propósito: los saltos dentro del bucle dejaban un espacio antes del punto. -->
-                    Usa tu cuenta de
-                    <th:block th:each="domain, iteration : ${allowedDomains}"><strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span></th:block>.
-                    Al volver a iniciar sesión podrás elegir otra cuenta.
+            <!-- Login fallido (LoginFailureHandler). El código nunca se imprime: solo elige el mensaje. -->
+            <section id="login-error" role="alert" th:if="${loginError != null}" th:switch="${loginError}">
+                <p th:case="'email_domain_not_allowed'">
+                    No pudiste entrar porque tu correo no pertenece a la institución. Al volver a
+                    iniciar sesión podrás elegir otra cuenta.
                 </p>
-            </div>
-            <p th:case="'email_not_verified'">
-                Tu proveedor de correo indica que esta cuenta no está verificada. Verifícala o usa otra cuenta.
-            </p>
-            <p th:case="'invalid_email'">Tu cuenta no tiene un correo válido asociado. Usa otra cuenta.</p>
-            <p th:case="'access_denied'">Cancelaste el inicio de sesión. Puedes intentarlo de nuevo.</p>
-            <p th:case="*">No se pudo iniciar sesión. Inténtalo de nuevo en unos minutos.</p>
+                <p th:case="'email_not_verified'">
+                    Tu proveedor de correo indica que esta cuenta no está verificada. Verifícala o usa otra cuenta.
+                </p>
+                <p th:case="'invalid_email'">Tu cuenta no tiene un correo válido asociado. Usa otra cuenta.</p>
+                <p th:case="'access_denied'">Cancelaste el inicio de sesión. Puedes intentarlo de nuevo.</p>
+                <p th:case="*">No se pudo iniciar sesión. Inténtalo de nuevo en unos minutos.</p>
+            </section>
+
+            <th:block th:if="${currentUser == null}">
+                <p class="home-lead">
+                    <!-- En una sola línea a propósito: los saltos dentro del bucle dejaban un espacio antes del punto. -->
+                    Inicia sesión con tu cuenta institucional<th:block th:unless="${#lists.isEmpty(allowedDomains)}"> (<th:block th:each="domain, iteration : ${allowedDomains}"><strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span></th:block>)</th:block>.
+                </p>
+                <a class="button button-block" th:href="@{${loginPath}}">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                        <path d="M10 17l5-5-5-5"/>
+                        <path d="M15 12H3"/>
+                    </svg>
+                    Iniciar sesión
+                </a>
+            </th:block>
+
+            <th:block th:unless="${currentUser == null}"
+                      th:with="name=${#strings.isEmpty(currentUser.displayName) ? currentUser.email : currentUser.displayName}">
+                <div class="user">
+                    <span class="avatar" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(name, 0, 1))}">U</span>
+                    <div class="user-text">
+                        <p>Hola, <strong th:text="${name}">Usuario</strong></p>
+                        <p class="user-email" th:text="${currentUser.email}">correo@ejemplo.com</p>
+                    </div>
+                </div>
+
+                <a class="action-card" th:if="${currentUser.instructor}" th:href="@{/instructor/courses}">
+                    <svg class="action-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                    <span class="action-text">
+                        <strong>Ir a mis cursos</strong>
+                        <span>Inicia una sesión de asistencia o importa inscritos</span>
+                    </span>
+                    <span class="action-arrow" aria-hidden="true">→</span>
+                </a>
+
+                <div class="scan-hint" th:unless="${currentUser.instructor}">
+                    <svg class="action-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                        <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                    <p>Escanea el QR que proyecta tu instructor con la cámara de tu celular.</p>
+                </div>
+
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="button-link">Cerrar sesión</button>
+                </form>
+            </th:block>
         </section>
 
-        <section th:if="${currentUser == null}">
-            <p>Inicia sesión con tu cuenta institucional para registrar tu asistencia.</p>
-            <a class="button" th:href="@{${loginPath}}">Iniciar sesión</a>
-        </section>
-
-        <section th:unless="${currentUser == null}">
-            <p>Hola, <strong th:text="${currentUser.displayName}">Usuario</strong></p>
-            <p th:if="${currentUser.instructor}">
-                <a th:href="@{/instructor/courses}">Ir a mis cursos</a>
-            </p>
-            <p th:unless="${currentUser.instructor}">Escanea el QR que proyecta tu instructor.</p>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="button-secondary">Cerrar sesión</button>
-            </form>
+        <section class="steps" th:if="${currentUser == null}" aria-labelledby="steps-title">
+            <h2 id="steps-title">Cómo funciona</h2>
+            <ol>
+                <li>
+                    <span class="step-number" aria-hidden="true">1</span>
+                    <strong>Inicia sesión</strong>
+                    <span>con tu correo institucional</span>
+                </li>
+                <li>
+                    <span class="step-number" aria-hidden="true">2</span>
+                    <strong>Apunta la cámara</strong>
+                    <span>al QR que se proyecta en el salón</span>
+                </li>
+                <li>
+                    <span class="step-number" aria-hidden="true">3</span>
+                    <strong>Confirma</strong>
+                    <span>y tu asistencia queda registrada</span>
+                </li>
+            </ol>
         </section>
     </main>
 </body>

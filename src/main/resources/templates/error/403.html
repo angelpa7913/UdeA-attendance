@@ -6,18 +6,17 @@ Propósito: acceso denegado (403). Por ejemplo, un participante que entra a /ins
   SECURITY: no muestra el detalle técnico del error, solo una explicación y la salida.
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · Acceso denegado'">Acceso denegado</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body>
+<head th:replace="~{fragments/layout :: head('Acceso denegado')}"></head>
+<body class="page-center">
+    <header th:replace="~{fragments/layout :: header}"></header>
     <main>
-        <h1>No tienes permiso para ver esta página</h1>
-        <p>Esta sección es solo para el instructor del curso.</p>
-        <p>Si crees que deberías tener acceso, verifica que entraste con la cuenta correcta.</p>
-        <p><a th:href="@{/}">Volver al inicio</a></p>
+        <section class="card card-centered">
+            <p class="error-code" aria-hidden="true">403</p>
+            <h1>No tienes permiso para ver esta página</h1>
+            <p>Esta sección es solo para el instructor del curso.</p>
+            <p class="muted">Si crees que deberías tener acceso, verifica que entraste con la cuenta correcta.</p>
+            <a class="button button-block" th:href="@{/}">Volver al inicio</a>
+        </section>
     </main>
 </body>
 </html>

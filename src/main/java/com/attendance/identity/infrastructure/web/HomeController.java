@@ -5,7 +5,6 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
-import com.attendance.identity.api.GetCurrentUserUseCase;
 import com.attendance.shared.config.AttendanceProperties;
 
 /**
@@ -15,19 +14,20 @@ import com.attendance.shared.config.AttendanceProperties;
  *
  * <h2>Responsabilidad SOLID</h2>
  * S: solo arma el modelo de la portada. Existe porque la página de bienvenida automática de
- * Spring Boot no pasa por los {@code @ControllerAdvice} y {@code institutionName} llegaba vacío.<br>
- * D: depende del caso de uso {@code GetCurrentUserUseCase}, no de Spring Security.
+ * Spring Boot no pasa por los {@code @ControllerAdvice} y {@code institutionName} llegaba vacío.
  *
  * <h2>Entradas / salidas</h2>
  * <ul>
- *   <li>{@code GET /} → vista {@code index}, con {@code currentUser} solo si hay sesión.</li>
- *   <li>{@code GET /?loginError=<código>} → además, el motivo del rechazo y los dominios permitidos
- *       (lo envía {@code LoginFailureHandler}).</li>
+ *   <li>{@code GET /} → vista {@code index}, con {@code allowedDomains} (se muestran siempre, para que
+ *       nadie intente entrar con su correo personal). {@code currentUser} lo pone
+ *       {@code CurrentUserModelAdvice}.</li>
+ *   <li>{@code GET /?loginError=<código>} → además, el motivo del rechazo (lo envía
+ *       {@code LoginFailureHandler}).</li>
  * </ul>
  *
  * <h2>Depende de</h2>
  * <ul>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
+ *   <li>{@code CurrentUserModelAdvice} (pone {@code currentUser})</li>
  *   <li>{@code shared.config.InstitutionModelAdvice} (pone {@code institutionName})</li>
  * </ul>
  */
@@ -35,15 +35,12 @@ import com.attendance.shared.config.AttendanceProperties;
 public class HomeController {
 
     private static final String HOME_VIEW = "index";
-    private static final String CURRENT_USER = "currentUser";
     private static final String LOGIN_ERROR = "loginError";
     private static final String ALLOWED_DOMAINS = "allowedDomains";
 
-    private final GetCurrentUserUseCase getCurrentUser;
     private final AttendanceProperties properties;
 
-    public HomeController(GetCurrentUserUseCase getCurrentUser, AttendanceProperties properties) {
-        this.getCurrentUser = getCurrentUser;
+    public HomeController(AttendanceProperties properties) {
         this.properties = properties;
     }
 
@@ -52,10 +49,9 @@ public class HomeController {
     // SECURITY: loginError solo se compara contra códigos conocidos en la plantilla; nunca se imprime.
     @GetMapping("/")
     public String home(@RequestParam(name = LOGIN_ERROR, required = false) String loginError, Model model) {
-        getCurrentUser.currentUser().ifPresent(user -> model.addAttribute(CURRENT_USER, user));
+        model.addAttribute(ALLOWED_DOMAINS, properties.allowedEmailDomains());
         if (loginError != null) {
             model.addAttribute(LOGIN_ERROR, loginError);
-            model.addAttribute(ALLOWED_DOMAINS, properties.allowedEmailDomains());
         }
         return HOME_VIEW;
     }

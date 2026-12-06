@@ -87,6 +87,16 @@ class HomeControllerTest {
     }
 
     @Test
+    void anonymousUserSeesAllowedDomainsWithoutLoginError() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.empty());
+
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("@example.com")))
+                .andExpect(content().string(not(containsString("role=\"alert\""))));
+    }
+
+    @Test
     void instructorSeesLinkToCoursesAndLogout() throws Exception {
         given(getCurrentUser.currentUser()).willReturn(Optional.of(user(Role.INSTRUCTOR)));
 

@@ -5,17 +5,16 @@ Propósito: página no encontrada (404). También la usan los casos de uso cuand
   Spring Boot la elige sola para el código 404 (BasicErrorController + templates/error/404.html).
 -->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${institutionName} + ' · No encontrado'">No encontrado</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body>
+<head th:replace="~{fragments/layout :: head('No encontrado')}"></head>
+<body class="page-center">
+    <header th:replace="~{fragments/layout :: header}"></header>
     <main>
-        <h1>No encontramos lo que buscas</h1>
-        <p>La página no existe, o la sesión de asistencia ya fue cerrada.</p>
-        <p><a th:href="@{/}">Volver al inicio</a></p>
+        <section class="card card-centered">
+            <p class="error-code" aria-hidden="true">404</p>
+            <h1>No encontramos lo que buscas</h1>
+            <p>La página no existe, o la sesión de asistencia ya fue cerrada.</p>
+            <a class="button button-block" th:href="@{/}">Volver al inicio</a>
+        </section>
     </main>
 </body>
 </html>

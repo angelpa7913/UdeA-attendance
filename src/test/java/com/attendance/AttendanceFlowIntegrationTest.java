@@ -137,7 +137,7 @@ class AttendanceFlowIntegrationTest {
         closeSession(sessionId);
         mvc.perform(get("/instructor/sessions/{id}/report", sessionId).with(instructor(INSTRUCTOR)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("MAT-101-01")));
+                .andExpect(content().string(containsString("MAT-101 · 01")));
         final String report = downloadReport(sessionId);
         assertThat(report).contains("MAT-101").doesNotContain(OUTSIDER);
         // Una fila por inscrito: Ana y Bruno asistieron; Carla, inscrita, faltó.

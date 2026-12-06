@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!--
+Propósito: piezas comunes de las páginas, para no repetirlas en cada plantilla.
+  - head(title): <head> con meta, título "<institución> · <title>", favicon, CSS y user-menu.js
+      (cierra el menú de usuario al hacer clic fuera o con Esc).
+      Uso: <head th:replace="~{fragments/layout :: head('Mis cursos')}"></head>
+  - header: encabezado con la institución (enlace al inicio) y, si hay sesión, "Mis cursos" (solo
+      instructor) y el menú de usuario: un círculo con la inicial que abre el nombre, el correo y
+      "Cerrar sesión" (POST /logout; th:action agrega el token CSRF). El menú es un <details>: se abre
+      y se cierra sin JavaScript; user-menu.js solo agrega el cierre al hacer clic fuera o con Esc.
+      Uso: <header th:replace="~{fragments/layout :: header}"></header>
+      No va en la portada (su tarjeta ya muestra al usuario) ni en la pantalla de proyección.
+  Modelo: institutionName (InstitutionModelAdvice) y currentUser (CurrentUserModelAdvice, null sin sesión).
+  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
+-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${institutionName} + ' · ' + ${title}">Asistencia</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/user-menu.js}" defer></script>
+</head>
+<body>
+    <header class="site-header" th:fragment="header">
+        <a class="brand" th:href="@{/}">
+            <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+                <rect width="32" height="32" rx="8" fill="currentColor"/>
+                <path d="M9 16.5l4.5 4.5L23 11.5" fill="none" stroke="#ffffff" stroke-width="3.2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span th:text="${institutionName}">Institución</span>
+        </a>
+        <nav class="site-nav" th:if="${currentUser != null}" aria-label="Cuenta"
+             th:with="name=${#strings.isEmpty(currentUser.displayName) ? currentUser.email : currentUser.displayName}">
+            <a th:if="${currentUser.instructor}" th:href="@{/instructor/courses}">Mis cursos</a>
+            <details class="user-menu">
+                <summary aria-label="Menú de la cuenta">
+                    <span class="avatar avatar-sm" aria-hidden="true"
+                          th:text="${#strings.toUpperCase(#strings.substring(name, 0, 1))}">U</span>
+                    <svg class="user-menu-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none"
+                         stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M6 9l6 6 6-6"/>
+                    </svg>
+                </summary>
+                <div class="user-menu-panel">
+                    <div class="user-menu-info">
+                        <strong th:text="${name}">Usuario</strong>
+                        <span th:text="${currentUser.email}">correo@ejemplo.com</span>
+                    </div>
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit" class="menu-item">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <path d="M16 17l5-5-5-5"/>
+                                <path d="M21 12H9"/>
+                            </svg>
+                            Cerrar sesión
+                        </button>
+                    </form>
+                </div>
+            </details>
+        </nav>
+    </header>
+</body>
+</html>

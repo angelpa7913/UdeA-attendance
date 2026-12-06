@@ -2,9 +2,12 @@ package com.attendance.shared;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,9 @@ import org.springframework.security.oauth2.client.registration.ClientRegistratio
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.GetCurrentUserUseCase;
+import com.attendance.identity.api.Role;
 import com.attendance.identity.infrastructure.security.DomainRestrictedOidcUserService;
 import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
@@ -66,6 +71,19 @@ class ErrorPagesTest {
 
     @MockitoBean
     private ClientRegistrationRepository clientRegistrations;
+
+    // Encabezado común (fragments/layout.html): quien llega a un error con sesión puede cerrarla desde ahí,
+    // por ejemplo un participante que abrió /instructor/courses con la cuenta equivocada.
+    @Test
+    void errorPageHeaderShowsUserAndLogoutWhenLoggedIn() throws Exception {
+        given(getCurrentUser.currentUser()).willReturn(Optional.of(
+                new CurrentUser("subject-1", "ana@example.com", "Ana Prueba", Role.PARTICIPANT)));
+
+        mvc.perform(errorWithStatus(403))
+                .andExpect(content().string(containsString("Ana Prueba")))
+                .andExpect(content().string(containsString("action=\"/logout\"")))
+                .andExpect(content().string(not(containsString("href=\"/instructor/courses\""))));
+    }
 
     @Test
     void forbiddenUsesOwnPage() throws Exception {
