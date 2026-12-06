@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -236,7 +237,7 @@ class AttendanceFlowIntegrationTest {
                         .param("courseId", String.valueOf(courseId)).with(instructor(INSTRUCTOR)).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
-        final String location = result.getResponse().getRedirectedUrl();
+        final String location = Objects.requireNonNull(result.getResponse().getRedirectedUrl(), "sin redirección");
         assertThat(location).startsWith("/instructor/sessions/");
         final long sessionId = Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
 

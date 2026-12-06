@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
@@ -45,19 +47,19 @@ public class CurrentUserArgumentResolver implements HandlerMethodArgumentResolve
     }
 
     @Override
-    public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+    public void addArgumentResolvers(@NonNull List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(this);
     }
 
     @Override
-    public boolean supportsParameter(MethodParameter parameter) {
+    public boolean supportsParameter(@NonNull MethodParameter parameter) {
         return CurrentUser.class.equals(parameter.getParameterType());
     }
 
     // La ruta exige autenticación (SecurityConfig), así que sin usuario solo puede ser un error: 401.
     @Override
-    public CurrentUser resolveArgument(MethodParameter parameter, ModelAndViewContainer mavContainer,
-            NativeWebRequest webRequest, WebDataBinderFactory binderFactory) {
+    public CurrentUser resolveArgument(@NonNull MethodParameter parameter, @Nullable ModelAndViewContainer mavContainer,
+            @NonNull NativeWebRequest webRequest, @Nullable WebDataBinderFactory binderFactory) {
         return getCurrentUser.currentUser().orElseThrow(() -> {
             LOG.warn("Petición a {} sin usuario autenticado", parameter.getExecutable().getName());
             return new ResponseStatusException(HttpStatus.UNAUTHORIZED);

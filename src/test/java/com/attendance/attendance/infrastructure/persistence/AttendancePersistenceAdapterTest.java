@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
@@ -77,6 +78,6 @@ class AttendancePersistenceAdapterTest {
     private long insert(String sql) {
         final GeneratedKeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(connection -> connection.prepareStatement(sql, new String[] {"id"}), keys);
-        return keys.getKey().longValue();
+        return Objects.requireNonNull(keys.getKey(), "la base no devolvió el id").longValue();
     }
 }

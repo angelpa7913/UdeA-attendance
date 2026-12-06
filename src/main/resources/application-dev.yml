@@ -37,6 +37,8 @@ attendance:
     # Clave solo para desarrollo, para arrancar sin configurar nada. Nunca la uses en producción.
     token-key: ${ATTENDANCE_TOKEN_KEY:clave-de-desarrollo-no-usar-en-produccion-0123456789}
   institution-name: "Institución de desarrollo"
+  # En dev se puede entrar con la cuenta institucional y con cuentas personales de prueba.
   allowed-email-domains:
+    - udea.edu.co
     - example.com
     - gmail.com
