@@ -32,10 +32,6 @@ import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.session.api.CheckSessionOwnershipUseCase;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios web de {@code AttendeeCountController}: solo el instructor dueño de la sesión ve el contador.
- */
 @WebMvcTest(controllers = AttendeeCountController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com"
@@ -95,7 +91,6 @@ class AttendeeCountControllerTest {
         verifyNoInteractions(sessionOwnership, countAttendees);
     }
 
-    // SecurityConfig exige la authority que DomainRestrictedOidcUserService asigna al iniciar sesión.
     private static OidcLoginRequestPostProcessor instructor() {
         return oidcLogin().authorities(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
     }

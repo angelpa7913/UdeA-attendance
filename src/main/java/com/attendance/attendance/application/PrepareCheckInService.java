@@ -11,19 +11,6 @@ import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code PrepareCheckInUseCase}: valida el token ahora y fija el instante del escaneo.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: un caso de uso. D: el token lo valida el módulo {@code session} a través de su api.
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code session.api.ValidateTokenUseCase}</li>
- *   <li>{@code java.time.Clock}</li>
- * </ul>
- */
 @Service
 public class PrepareCheckInService implements PrepareCheckInUseCase {
 
@@ -35,7 +22,6 @@ public class PrepareCheckInService implements PrepareCheckInUseCase {
         this.clock = clock;
     }
 
-    // SECURITY: el instante del escaneo lo fija el servidor, nunca el cliente.
     @Override
     public CheckInPreparation prepare(String rawToken) {
         final Instant scannedAt = clock.instant();

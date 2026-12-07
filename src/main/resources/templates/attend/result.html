@@ -1,12 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: lo que ve el participante después de escanear (diseño para móvil).
-  Modelo: status (enum CheckInStatus, derivado de RegistrationResult en AttendanceController) y, si se registró, registeredAt (ya en la zona attendance.time-zone).
-  Una sola tarjeta: cada caso pone su ícono, título y ayuda; el botón "Volver al inicio" es común.
-  Íconos: SVG en línea, decorativos (aria-hidden): el título ya dice el resultado. El check de
-  "registrada" se dibuja con una animación CSS que se desactiva si el sistema pide menos movimiento.
-  SECURITY: no mostrar el token ni detalles técnicos del fallo.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Registro')}"></head>
 <body class="page-center">

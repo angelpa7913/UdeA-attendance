@@ -18,34 +18,6 @@ import com.attendance.shared.config.AttendanceProperties;
 
 import jakarta.servlet.http.HttpSession;
 
-/**
- * <h2>Propósito</h2>
- * Controlador delgado: el participante llega desde el QR, confirma y ve el resultado.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: valida, llama el caso de uso y responde. Solo atiende al participante; el contador del
- * instructor está en {@code AttendeeCountController}.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>{@code GET /attend?t=token} (pública) → valida el token, guarda el check-in pendiente y
- *       redirige a {@code /attend/confirm}; si el token no sirve, muestra el error. No registra.</li>
- *   <li>{@code GET /attend/confirm} (protegida: pasa por el login si hace falta) → botón
- *       "Registrar mi asistencia".</li>
- *   <li>{@code POST /attend/confirm} (protegida, con CSRF) → registra y muestra el resultado.</li>
- *   <li>La hora del registro se muestra en {@code attendance.time-zone}.</li>
- * </ul>
- *
- * <h2>Por qué hay un botón</h2>
- * SECURITY: un GET no debe tener efectos. Las vistas previas de enlaces en los chats o el prefetch del
- * navegador abren URLs sin que la persona lo decida; con el registro en un POST, eso no registra a nadie.
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
- *   <li>api de attendance ({@code PrepareCheckInUseCase}, {@code RegisterAttendanceUseCase})</li>
- * </ul>
- */
 @Controller
 public class AttendanceController {
 
@@ -68,8 +40,6 @@ public class AttendanceController {
         this.timeZone = properties.timeZone();
     }
 
-    // Ruta pública: valida ya (el QR vence en segundos) y deja un check-in pendiente que se confirma
-    // con el botón, después del login si la persona no tenía sesión.
     @GetMapping(ATTEND_PATH)
     public String attend(@RequestParam("t") String token, HttpSession httpSession, Model model) {
         return switch (prepareCheckIn.prepare(token)) {
@@ -78,7 +48,6 @@ public class AttendanceController {
         };
     }
 
-    // Ruta protegida: Spring Security manda al login y vuelve aquí después. Solo muestra el botón.
     @GetMapping(CONFIRM_PATH)
     public String confirmation(HttpSession httpSession, CurrentUser user, Model model) {
         if (!(httpSession.getAttribute(PENDING_CHECK_IN) instanceof PendingCheckIn)) {
@@ -88,12 +57,9 @@ public class AttendanceController {
         return CONFIRM_VIEW;
     }
 
-    // SECURITY: el instante del escaneo lo fijó el servidor y vive en la sesión HTTP (lado servidor);
-    // el cliente no puede alterarlo. Spring Security conserva los atributos al cambiar el id de sesión.
     @PostMapping(CONFIRM_PATH)
     public String confirm(HttpSession httpSession, CurrentUser user, Model model) {
         final Object pending = httpSession.getAttribute(PENDING_CHECK_IN);
-        // SECURITY: un check-in pendiente se usa una sola vez.
         httpSession.removeAttribute(PENDING_CHECK_IN);
         if (!(pending instanceof PendingCheckIn checkIn)) {
             return REDIRECT_HOME;
@@ -101,7 +67,6 @@ public class AttendanceController {
         return showResult(registerAttendance.register(checkIn.token(), user.email(), checkIn.scannedAt()), model);
     }
 
-    // SECURITY: el instante del escaneo vive en la sesión HTTP (lado servidor); el cliente no puede alterarlo.
     private static String holdPending(String token, Instant scannedAt, HttpSession httpSession) {
         httpSession.setAttribute(PENDING_CHECK_IN, new PendingCheckIn(token, scannedAt));
         return REDIRECT_TO_CONFIRM;
@@ -115,7 +80,6 @@ public class AttendanceController {
         return RESULT_VIEW;
     }
 
-    // SECURITY: la vista no da más detalle que "QR inválido o vencido".
     private static CheckInStatus statusOf(RegistrationResult result) {
         return switch (result) {
             case RegistrationResult.Registered registered -> CheckInStatus.REGISTERED;

@@ -1,26 +1,3 @@
-/*
- * Propósito: en la pantalla de proyección, recarga la imagen del QR cada `windowSeconds`,
- * muestra la cuenta regresiva y actualiza el contador de asistentes.
- *
- * Responsabilidad: solo presentación. No calcula tokens (eso lo hace el servidor con el Clock).
- *
- * Entradas: atributos data-* del elemento #projection: data-qr-url, data-token-info-url,
- *           data-count-url, data-window-seconds.
- * Salidas: cambios en el DOM (#qr, #countdown, #countdown-bar, #count, #connection-status).
- *          Las animaciones (fundido del QR nuevo, pulso del contador) son clases CSS que se reinician;
- *          el CSS las desactiva si el sistema pide menos movimiento.
- *
- * Comportamiento ante fallos:
- *   - Error transitorio (sin red, timeout, 5xx del proxy): el QR sigue rotando con el reloj local, se
- *     muestra "Sin conexión, reintentando…" y se vuelve a consultar en la siguiente rotación. Un
- *     microcorte del wifi del salón no debe dejar congelado un QR que a los pocos segundos vence.
- *   - 404 en /token-info: la sesión terminó (cerrada, vencida o ajena). Se detiene todo, se oculta el
- *     QR y se avisa, en lugar de dejar en pantalla una imagen que ya no sirve.
- *
- * Prohibido: while (true), bucles de espera activa o recursión sin fin. Solo setInterval/clearInterval.
- * Depende de: nada (JavaScript del navegador, sin librerías).
- */
-
 document.addEventListener('DOMContentLoaded', () => {
     const COUNTDOWN_MILLIS = 1000;
     const COUNT_REFRESH_MILLIS = 5000;
@@ -33,7 +10,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const countdown = document.getElementById('countdown');
     const count = document.getElementById('count');
     const status = document.getElementById('connection-status');
-    // Opcional: sin la barra, la cuenta regresiva sigue funcionando con el número.
     const countdownBar = document.getElementById('countdown-bar');
     if (!projection || !qr || !countdown || !count || !status) {
         return;
@@ -48,18 +24,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let remaining = windowSeconds;
     let countdownTimer;
     let countTimer;
-    // null hasta la primera respuesta: al recargar la página no hay pulso por los asistentes que ya estaban.
     let lastCount = null;
 
-    // Quitar la clase, forzar un reflow y volver a ponerla reinicia la animación CSS aunque ya estuviera puesta.
     const replayAnimation = (element, className) => {
         element.classList.remove(className);
         void element.offsetWidth;
         element.classList.add(className);
     };
 
-    // El error lleva el código HTTP (si lo hubo) para distinguir "la sesión terminó" de un fallo pasajero.
-    // redirect: 'error' hace que una sesión HTTP vencida (redirección al login) cuente como fallo.
     const fetchJson = async (url) => {
         const response = await fetch(url, { cache: 'no-store', redirect: 'error' });
         if (!response.ok) {
@@ -110,7 +82,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 endSession();
                 return;
             }
-            // Transitorio: se conserva el reloj local y se reintenta en la próxima rotación.
             showStatus(OFFLINE_MESSAGE);
         }
     };
@@ -129,7 +100,6 @@ document.addEventListener('DOMContentLoaded', () => {
         render();
     };
 
-    // Un fallo del contador nunca detiene el QR. Si es pasajero, se reintenta en la próxima consulta.
     const refreshCount = async () => {
         try {
             const data = await fetchJson(countUrl);
@@ -145,7 +115,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // El navegador sigue mostrando el QR anterior hasta que el nuevo carga; entonces entra con un fundido.
     qr.addEventListener('load', () => replayAnimation(qr, 'qr-fresh'));
 
     countdownTimer = setInterval(tick, COUNTDOWN_MILLIS);

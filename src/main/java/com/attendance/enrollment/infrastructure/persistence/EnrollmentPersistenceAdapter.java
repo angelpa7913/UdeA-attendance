@@ -16,26 +16,6 @@ import com.attendance.enrollment.domain.Course;
 import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code EnrollmentQueries} y {@code EnrollmentImportRepository} con Spring Data.
- *
- * <h2>Responsabilidad SOLID</h2>
- * D/L: adaptador del puerto; intercambiable por uno en memoria.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada/salida: las del puerto, siempre en tipos de dominio.</li>
- *   <li>Las consultas {@code IN (...)} se parten en grupos para no superar el límite de parámetros
- *       de la base con archivos grandes.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code EnrollmentQueries} y {@code EnrollmentImportRepository} (port.out)</li>
- *   <li>Repositorios Spring Data y {@code EnrollmentMapper}</li>
- * </ul>
- */
 @Component
 public class EnrollmentPersistenceAdapter implements EnrollmentQueries, EnrollmentImportRepository {
 
@@ -102,7 +82,6 @@ public class EnrollmentPersistenceAdapter implements EnrollmentQueries, Enrollme
                 .map(enrollment -> new EnrollmentJpaEntity(enrollment.participantId(), enrollment.courseId()))
                 .filter(entity -> !existing.contains(entity.getId()))
                 .toList();
-        // Flush aquí: un choque con otra importación aparece ya, no al confirmar la transacción.
         enrollments.saveAllAndFlush(created);
         return created.size();
     }

@@ -6,15 +6,6 @@ import com.attendance.enrollment.api.CheckInstructorUseCase;
 import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 import com.attendance.shared.domain.EmailAddress;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code CheckInstructorUseCase} con una consulta de existencia.
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code EnrollmentQueries} (port.out)</li>
- * </ul>
- */
 @Service
 public class CheckInstructorService implements CheckInstructorUseCase {
 

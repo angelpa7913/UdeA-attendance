@@ -1,13 +1,3 @@
--- Propósito: datos de prueba para el perfil dev (H2). Migración repetible: Flyway la vuelve a
--- ejecutar si cambia su contenido. Nunca se carga en producción (solo está en las locations de dev).
---
--- Contenido: un curso (DEMO-101, grupo 01) a nombre del instructor de prueba y participantes de prueba
--- inscritos en él. Usa MERGE INTO (estándar SQL:2003) para poder ejecutarse varias veces.
---
--- Los correos reales para probar el login vienen de placeholders de Flyway (dev_instructor_email y
--- dev_participant_email), definidos en application-dev.yml a partir de DEV_INSTRUCTOR_EMAIL y
--- DEV_PARTICIPANT_EMAIL del .env. Así ningún correo personal queda en el repositorio.
-
 MERGE INTO courses AS target
 USING (VALUES ('DEMO-101', '01', 'Curso de prueba', '${dev_instructor_email}'))
     AS source (code, group_code, name, instructor_email)

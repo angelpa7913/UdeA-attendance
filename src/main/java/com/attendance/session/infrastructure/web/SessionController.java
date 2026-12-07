@@ -26,29 +26,6 @@ import com.attendance.session.api.StartSessionUseCase;
 import com.attendance.session.domain.QrPolicy;
 import com.attendance.session.infrastructure.qr.QrImageRenderer;
 
-/**
- * <h2>Propósito</h2>
- * Controlador delgado: iniciar sesión, página de proyección, QR actual en PNG y cerrar.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: valida, llama casos de uso y responde.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>{@code POST /instructor/sessions} (courseId) → redirige a la proyección.</li>
- *   <li>{@code GET /instructor/sessions/{id}} → vista {@code instructor/session}.</li>
- *   <li>{@code GET /instructor/sessions/{id}/qr.png} → imagen; cabecera {@code Cache-Control: no-store}.</li>
- *   <li>{@code GET /instructor/sessions/{id}/token-info} → JSON {@code {expiresAt}} para la cuenta regresiva (opcional).</li>
- *   <li>{@code POST /instructor/sessions/{id}/close} → redirige al reporte.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>api de session</li>
- *   <li>{@code identity.api.GetCurrentUserUseCase}</li>
- *   <li>{@code QrImageRenderer}</li>
- * </ul>
- */
 @Controller
 public class SessionController {
 
@@ -117,7 +94,6 @@ public class SessionController {
         return REDIRECT_TO_SESSIONS + id + REPORT_SUFFIX;
     }
 
-    // SECURITY: el correo del instructor sale del usuario autenticado, nunca de la URL.
     private CurrentToken requireToken(long sessionId, CurrentUser user) {
         return getCurrentToken.currentToken(sessionId, user.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

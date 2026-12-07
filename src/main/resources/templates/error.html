@@ -1,10 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: página de error genérica para cualquier código sin plantilla propia (500, 400...).
-  Modelo (lo pone BasicErrorController): status, error. No se muestra message, trace ni exception:
-  server.error.include-* está en never por defecto y aquí tampoco se imprimen.
-  SECURITY: nunca mostrar detalles técnicos (rutas, consultas, trazas) al usuario.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Error')}"></head>
 <body class="page-center">

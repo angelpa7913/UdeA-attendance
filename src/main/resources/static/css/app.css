@@ -1,24 +1,7 @@
-/*
- * Propósito: estilos mínimos de toda la aplicación. Sin frameworks ni recursos externos (funciona
- * sin internet y no envía datos a terceros).
- *
- * Genérico: no hay colores ni logos de ninguna institución. Para adaptar la identidad visual basta
- * con cambiar las variables de :root (por ejemplo --accent). El modo oscuro sigue la preferencia del
- * sistema del usuario.
- *
- * Páginas con diseño propio (clase en <body>):
- *   - page-projection: pantalla que se proyecta; el QR ocupa lo más posible.
- *   - page-center: una tarjeta centrada en la pantalla (portada, errores y lo que ve el participante
- *     en el celular al confirmar y tras escanear).
- *   - page-home: además de page-center, el halo de color de la portada.
- *
- * Piezas comunes (templates/fragments/layout.html): .site-header, el encabezado de casi todas las páginas.
- */
-
 :root {
-    --accent: #7c3aed; /* morado */
+    --accent: #7c3aed;
     --accent-contrast: #ffffff;
-    --accent-soft: #f1eafe; /* fondo tenue del acento: íconos, avatar, degradado */
+    --accent-soft: #f1eafe;
     --bg: #f6f7f9;
     --surface: #ffffff;
     --text: #1d2125;
@@ -40,7 +23,7 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --accent: #b794f6; /* morado claro: se lee bien sobre fondo oscuro */
+        --accent: #b794f6;
         --accent-contrast: #0d1117;
         --accent-soft: #241a3a;
         --bg: #0d1117;
@@ -57,8 +40,6 @@
         --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
     }
 }
-
-/* ---------- Base ---------- */
 
 *,
 *::before,
@@ -112,9 +93,6 @@ code {
     border-radius: 4px;
 }
 
-/* ---------- Encabezado común ---------- */
-
-/* El relleno lateral alinea el contenido del encabezado con el de <main> (mismo ancho máximo). */
 .site-header {
     display: flex;
     height: var(--header-height);
@@ -167,7 +145,6 @@ code {
     text-decoration: underline;
 }
 
-/* Menú de usuario: la inicial abre un panel con el nombre, el correo y "Cerrar sesión". */
 .user-menu {
     position: relative;
 }
@@ -192,7 +169,6 @@ code {
     background: var(--accent-soft);
 }
 
-/* Doble clase a propósito: .avatar (3rem, portada) está más abajo en el archivo y si no le ganaría. */
 .avatar.avatar-sm {
     width: 1.85rem;
     height: 1.85rem;
@@ -240,7 +216,6 @@ code {
     margin: 0;
 }
 
-/* Opción del menú: fila a lo ancho, sin el aspecto de botón principal. */
 .menu-item {
     display: flex;
     width: 100%;
@@ -280,8 +255,6 @@ code {
     }
 }
 
-/* ---------- Tarjeta ---------- */
-
 .card {
     padding: 2rem 1.5rem;
     background: var(--surface);
@@ -290,12 +263,10 @@ code {
     box-shadow: var(--shadow);
 }
 
-/* ---------- Botones y enlaces con forma de botón ---------- */
-
 button,
 .button {
     display: inline-block;
-    min-height: 44px; /* área táctil mínima recomendada */
+    min-height: 44px;
     padding: 0.6rem 1.2rem;
     font: inherit;
     font-weight: 600;
@@ -317,7 +288,6 @@ button:active,
     transform: translateY(1px);
 }
 
-/* Botón a todo el ancho (acción principal de una tarjeta). Admite un ícono SVG antes del texto. */
 .button-block {
     display: flex;
     width: 100%;
@@ -327,7 +297,6 @@ button:active,
     gap: 0.5rem;
 }
 
-/* Acción terciaria con aspecto de enlace (por ejemplo "Cerrar sesión" en la portada). */
 .button-link {
     min-height: 44px;
     padding: 0.5rem 0.75rem;
@@ -352,14 +321,12 @@ input:focus-visible {
     outline-offset: 2px;
 }
 
-/* Acciones secundarias o destructivas (cerrar sesión): menos llamativas para evitar clics por error. */
 .button-secondary {
     color: var(--text);
     background: transparent;
     border-color: var(--border);
 }
 
-/* Destructiva (cerrar la sesión de asistencia): discreta, pero se pone roja al pasar el mouse. */
 .button-danger:hover,
 .button-danger:focus-visible {
     color: var(--error);
@@ -381,7 +348,6 @@ input[type="file"] {
     border-radius: var(--radius);
 }
 
-/* Botón propio del selector de archivos, con los colores de la app. */
 input[type="file"]::file-selector-button {
     margin-right: 0.75rem;
     padding: 0.45rem 0.9rem;
@@ -394,7 +360,6 @@ input[type="file"]::file-selector-button {
     border-radius: calc(var(--radius) - 4px);
 }
 
-/* Zona grande y punteada: el propio input la ocupa, así hacer clic o soltar un archivo encima funciona sin JS. */
 .dropzone {
     display: block;
     width: 100%;
@@ -409,7 +374,6 @@ input[type="file"]::file-selector-button {
     background: var(--accent-soft);
 }
 
-/* Etiqueta pequeña de color (código de curso, contadores). */
 .badge {
     display: inline-block;
     padding: 0.15rem 0.65rem;
@@ -421,7 +385,6 @@ input[type="file"]::file-selector-button {
     border-radius: 999px;
 }
 
-/* Título de página con un dato al lado (por ejemplo, cuántos cursos hay). */
 .page-title {
     display: flex;
     align-items: center;
@@ -432,8 +395,6 @@ input[type="file"]::file-selector-button {
 .page-title h1 {
     margin: 0;
 }
-
-/* ---------- Tablas ---------- */
 
 table {
     width: 100%;
@@ -467,7 +428,6 @@ td form {
     margin: 0;
 }
 
-/* Tabla ancha (ejemplo del CSV): se desplaza de lado en el celular en vez de desbordar la página. */
 .table-scroll {
     overflow-x: auto;
     border-radius: var(--radius);
@@ -487,8 +447,6 @@ td form {
 .csv-example td {
     color: var(--muted);
 }
-
-/* ---------- Mensajes (login fallido, resultados) ---------- */
 
 [role="alert"],
 .message {
@@ -522,8 +480,6 @@ td form {
     margin: 0.25rem 0;
 }
 
-/* ---------- Mis cursos ---------- */
-
 .course-grid {
     display: grid;
     margin: 0;
@@ -546,7 +502,6 @@ td form {
     font-size: 1.15rem;
 }
 
-/* El botón queda abajo aunque los nombres ocupen distinto número de líneas. */
 .course-card form {
     width: 100%;
     margin: auto 0 0;
@@ -624,7 +579,6 @@ td form {
     color: var(--accent);
 }
 
-/* Flecha que gira al abrir. */
 .import-card summary::after {
     margin-left: auto;
     color: var(--muted);
@@ -649,16 +603,12 @@ td form {
     margin-top: 1rem;
 }
 
-/* ---------- Portada ---------- */
-
-/* Halo tenue del acento arriba de la página, solo con CSS (la CSP no permite imágenes data:). */
 .page-home {
     background:
         radial-gradient(60rem 30rem at 50% -10rem, var(--accent-soft), transparent 70%),
         var(--bg);
 }
 
-/* Tarjeta centrada en la pantalla (portada y errores). */
 .page-center main {
     display: flex;
     min-height: 100vh;
@@ -673,12 +623,10 @@ td form {
     text-align: center;
 }
 
-/* Con encabezado, lo centrado ocupa el alto que queda debajo de él. */
 .page-center .site-header ~ main {
     min-height: calc(100dvh - var(--header-height));
 }
 
-/* Código de error (403, 404, 500) grande y tenue, como elemento gráfico de la tarjeta. */
 .error-code {
     margin: 0 0 0.5rem;
     font-size: clamp(3.5rem, 14vw, 5rem);
@@ -717,13 +665,11 @@ td form {
     margin: 0 0 1.25rem;
 }
 
-/* El error de login va dentro de la tarjeta, encima del botón. */
 .home-card [role="alert"] {
     margin-bottom: 1.25rem;
     text-align: left;
 }
 
-/* Usuario con sesión: inicial en un círculo, nombre y correo. */
 .user {
     display: flex;
     align-items: center;
@@ -761,7 +707,6 @@ td form {
     white-space: nowrap;
 }
 
-/* Tarjeta-enlace del instructor y aviso del participante: ícono + texto. */
 .action-card,
 .scan-hint {
     display: flex;
@@ -818,7 +763,6 @@ td form {
     margin: 1rem 0 0;
 }
 
-/* "Cómo funciona": tres pasos en fila (en columna en pantallas angostas). */
 .steps h2 {
     margin: 0 0 1rem;
     font-size: 0.85rem;
@@ -883,7 +827,6 @@ td form {
     }
 }
 
-/* Movimiento solo si el usuario no pidió reducirlo en su sistema. */
 @media (prefers-reduced-motion: no-preference) {
     .page-center .card {
         animation: card-in 300ms ease-out both;
@@ -918,9 +861,6 @@ td form {
     }
 }
 
-/* ---------- Confirmar asistencia y resultado del escaneo (celular) ---------- */
-
-/* Ícono grande dentro de un círculo del color del resultado. */
 .result-icon {
     display: grid;
     width: 5rem;
@@ -983,7 +923,6 @@ td form {
     margin-top: 1.5rem;
 }
 
-/* Con qué cuenta se registrará la asistencia: inicial y correo. */
 .account {
     display: flex;
     align-items: center;
@@ -1009,7 +948,6 @@ td form {
     white-space: nowrap;
 }
 
-/* Botón de confirmar asistencia: grande para tocarlo con el pulgar. */
 .result-card form {
     margin: 0;
 }
@@ -1019,20 +957,16 @@ td form {
     font-size: 1.15rem;
 }
 
-/* Mientras se envía (confirm-submit.js lo desactiva). */
 button:disabled {
     cursor: progress;
     opacity: 0.7;
     filter: none;
 }
 
-/* El check de "registrada" se dibuja: el trazo mide ~21 unidades y se recorre de 21 a 0. */
 .check-draw path {
     stroke-dasharray: 21;
     stroke-dashoffset: 0;
 }
-
-/* ---------- Reporte ---------- */
 
 .report-card h1 {
     margin-bottom: 1rem;
@@ -1045,7 +979,6 @@ button:disabled {
     font-weight: 700;
 }
 
-/* Datos de la sesión: etiqueta a la izquierda, valor a la derecha. */
 .report-details {
     margin: 0 0 1.5rem;
     text-align: left;
@@ -1070,7 +1003,6 @@ button:disabled {
     text-align: right;
 }
 
-/* La fecha empieza con el día de la semana: "domingo" → "Domingo". */
 .report-details dd::first-letter {
     text-transform: uppercase;
 }
@@ -1110,8 +1042,6 @@ button:disabled {
     border-color: var(--accent);
 }
 
-/* Al pasar el cursor los botones se elevan un poco; la flecha de descarga rebota y la de volver se
-   desplaza hacia la izquierda. Solo si el sistema no pidió menos movimiento. */
 @media (prefers-reduced-motion: no-preference) {
     .report-download,
     .report-back {
@@ -1153,8 +1083,6 @@ button:disabled {
     }
 }
 
-/* ---------- Proyección (pantalla del salón) ---------- */
-
 .page-projection {
     overflow: hidden;
 }
@@ -1166,8 +1094,6 @@ button:disabled {
     height: 100dvh;
     padding: 2vmin;
     gap: 3vmin 6vmin;
-    /* QR a la izquierda; a la derecha título, datos y botón juntos, centrados en vertical (las filas
-       1fr de arriba y abajo absorben el espacio sobrante). Todo el conjunto se centra en la pantalla. */
     grid-template-columns: auto minmax(20rem, 34rem);
     grid-template-rows: 1fr auto auto auto 1fr;
     grid-template-areas:
@@ -1180,7 +1106,6 @@ button:disabled {
     align-items: center;
 }
 
-/* Instrucción grande para los estudiantes y, debajo, de qué sesión se trata. */
 .projection-title {
     grid-area: title;
 }
@@ -1196,7 +1121,6 @@ button:disabled {
     color: var(--muted);
 }
 
-/* El QR va siempre sobre blanco, también en modo oscuro: los lectores necesitan contraste. */
 .page-projection #qr {
     grid-area: qr;
     display: block;
@@ -1208,10 +1132,9 @@ button:disabled {
     padding: 1.5vmin;
     background: #ffffff;
     border-radius: var(--radius);
-    image-rendering: pixelated; /* bordes nítidos al agrandar la imagen */
+    image-rendering: pixelated;
 }
 
-/* Los dos datos lado a lado; el aviso de conexión ocupa todo el ancho encima de ellos. */
 .page-projection .stats {
     display: grid;
     grid-area: stats;
@@ -1233,7 +1156,6 @@ button:disabled {
     color: var(--text);
 }
 
-/* Cada dato en su bloque: etiqueta pequeña arriba, número grande abajo. */
 .stat {
     padding: 2vmin 3vmin;
     background: var(--surface);
@@ -1255,7 +1177,6 @@ button:disabled {
     color: var(--muted);
 }
 
-/* Barra de cuenta regresiva (<progress> nativo): se vacía hasta que el QR cambia. */
 #countdown-bar {
     display: block;
     width: 100%;
@@ -1282,17 +1203,14 @@ button:disabled {
     border-radius: 999px;
 }
 
-/* El número crece desde su borde izquierdo (en vertical, desde el centro: ver más abajo). */
 .page-projection #count {
     transform-origin: left center;
 }
 
-/* Al terminar la sesión qr-rotator.js oculta el QR; sin esto, display: block anularía "hidden". */
 .page-projection #qr[hidden] {
     display: none;
 }
 
-/* Aviso de conexión o de fin de sesión (qr-rotator.js); "hidden" lo oculta mientras no hay nada que decir. */
 .page-projection .stats .message {
     grid-column: 1 / -1;
     margin: 0;
@@ -1305,7 +1223,6 @@ button:disabled {
     margin: 0;
 }
 
-/* Pantalla vertical (o celular): el QR arriba y los datos debajo. */
 @media (orientation: portrait) {
     .page-projection {
         overflow: auto;
@@ -1341,7 +1258,6 @@ button:disabled {
     }
 }
 
-/* Animaciones de la proyección (qr-rotator.js reinicia las clases), solo si no se pidió menos movimiento. */
 @media (prefers-reduced-motion: no-preference) {
     .qr-fresh {
         animation: qr-fade 400ms ease-out;
@@ -1351,7 +1267,6 @@ button:disabled {
         animation: count-bump 700ms ease-out;
     }
 
-    /* La barra baja de forma continua en vez de a saltos de un segundo. */
     #countdown-bar::-webkit-progress-value {
         transition: width 1s linear;
     }

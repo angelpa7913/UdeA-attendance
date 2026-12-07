@@ -11,25 +11,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 
-/**
- * <h2>Propósito</h2>
- * Entidad JPA de la tabla {@code enrollments}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: solo mapeo objeto-relacional. Distinta de la entidad de dominio; se unen con {@code EnrollmentMapper}.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Campos: PK compuesta ({@code participantId}, {@code courseId}) con {@code @IdClass}.</li>
- *   <li>Siempre es nueva ({@code isNew() = true}): el adaptador solo la guarda si no existía, y así
- *       Spring Data hace un INSERT directo en lugar de un SELECT + INSERT por fila.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>Jakarta Persistence. Nada de otros módulos.</li>
- * </ul>
- */
 @Entity
 @Table(name = "enrollments")
 @IdClass(EnrollmentJpaEntity.Key.class)
@@ -69,7 +50,6 @@ public class EnrollmentJpaEntity implements Persistable<EnrollmentJpaEntity.Key>
         return true;
     }
 
-    /** Clave primaria compuesta de la inscripción. */
     public static class Key implements Serializable {
 
         private static final long serialVersionUID = 1L;

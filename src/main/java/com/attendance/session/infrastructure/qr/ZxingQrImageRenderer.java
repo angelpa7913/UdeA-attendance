@@ -13,26 +13,6 @@ import com.google.zxing.client.j2se.MatrixToImageWriter;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code QrImageRenderer} con ZXing: convierte la URL con el token
- * (ej. {@code https://host/attend?t=...}) en una imagen PNG.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: solo dibuja el QR. {@code SessionController} lo recibe a través de {@code QrImageRenderer}.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: {@code String content}; el tamaño sale de {@code attendance.qr.image-size}.</li>
- *   <li>Salida: {@code byte[]} PNG.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>ZXing ({@code com.google.zxing})</li>
- *   <li>{@code AttendanceProperties} (shared)</li>
- * </ul>
- */
 @Component
 public class ZxingQrImageRenderer implements QrImageRenderer {
 

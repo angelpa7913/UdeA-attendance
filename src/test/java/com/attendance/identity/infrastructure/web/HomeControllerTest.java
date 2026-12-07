@@ -30,16 +30,6 @@ import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Verifica que la portada se renderiza con el nombre de la institución y muestra lo correcto
- * según el usuario: anónimo, instructor o participante.
- *
- * <h2>Por qué una prueba web</h2>
- * El fallo original (h1 vacío) solo aparecía al renderizar la vista: la página de bienvenida
- * automática de Spring Boot se saltaba el {@code @ControllerAdvice}. Una prueba unitaria del
- * controlador no lo habría detectado.
- */
 @WebMvcTest(controllers = HomeController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -49,15 +39,11 @@ import com.attendance.shared.config.AttendanceProperties;
     "attendance.qr.image-size=480",
     "attendance.session.max-duration-minutes=240"
 })
-// El @ConfigurationPropertiesScan de la aplicación no aplica en pruebas slice: se registra aquí.
 @EnableConfigurationProperties(AttendanceProperties.class)
-// Las pruebas slice no cargan clases @Configuration: se importa la seguridad real de la app.
 @Import({SecurityConfig.class, LoginFailureHandler.class})
 class HomeControllerTest {
 
     private static final String INSTITUTION = "Institución de prueba";
-    // Se buscan atributos y etiquetas, no textos sueltos: el comentario de cabecera de index.html
-    // también llega en la respuesta y menciona estas mismas rutas.
     private static final String LOGIN_LINK = "href=\"/oauth2/authorization/oidc\"";
     private static final String COURSES_LINK = "href=\"/instructor/courses\"";
     private static final String SCAN_HINT = ">Escanea el QR";
@@ -117,8 +103,6 @@ class HomeControllerTest {
                 .andExpect(content().string(containsString(SCAN_HINT)))
                 .andExpect(content().string(not(containsString(COURSES_LINK))));
     }
-
-    // --- Login fallido (LoginFailureHandler redirige a /?loginError=...) ---
 
     @Test
     void rejectedDomainExplainsWhyAndListsAllowedDomains() throws Exception {

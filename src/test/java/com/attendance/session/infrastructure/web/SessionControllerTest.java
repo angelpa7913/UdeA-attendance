@@ -40,11 +40,6 @@ import com.attendance.session.infrastructure.config.SessionProperties;
 import com.attendance.session.infrastructure.qr.QrImageRenderer;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios web de {@code SessionController}: un instructor no puede abrir, proyectar ni cerrar una
- * sesión de un curso ajeno. También comprueba la cabecera {@code Content-Security-Policy}.
- */
 @WebMvcTest(controllers = SessionController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -127,7 +122,6 @@ class SessionControllerTest {
                                 Matchers.containsString("frame-ancestors 'none'"))));
     }
 
-    // SecurityConfig exige la authority que DomainRestrictedOidcUserService asigna al iniciar sesión.
     private static OidcLoginRequestPostProcessor instructor() {
         return oidcLogin().authorities(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
     }

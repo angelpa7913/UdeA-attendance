@@ -24,27 +24,6 @@ import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
 import com.attendance.attendance.domain.CheckInPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Un escenario por cada caso de {@code RegistrationResult}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * Prueba unitaria: se ejecuta sin levantar Spring (Mockito o adaptadores en memoria).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: escenarios descritos en cada método.</li>
- *   <li>Salida: aserciones sobre el resultado.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code RegisterAttendanceService}</li>
- *   <li>Mocks de {@code ValidateTokenUseCase} y {@code CheckEnrollmentUseCase}</li>
- *   <li>{@code AttendanceRepository} en memoria</li>
- *   <li>{@code Clock.fixed}</li>
- * </ul>
- */
 class RegisterAttendanceServiceTest {
 
     private static final String TOKEN = "1.2.firma";
@@ -111,8 +90,6 @@ class RegisterAttendanceServiceTest {
         assertThat(service.register(TOKEN, EMAIL, NOW)).isEqualTo(new RegistrationResult.Registered(SESSION_ID, NOW));
         verify(repository).save(new AttendanceRecord(SESSION_ID, PARTICIPANT_ID, NOW));
     }
-
-    // --- Escaneo sin sesión: el token se valida contra el instante del escaneo ---
 
     @Test
     void validatesTokenAgainstScanInstantWithinLoginGrace() {

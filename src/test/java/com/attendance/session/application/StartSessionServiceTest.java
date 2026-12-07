@@ -18,11 +18,6 @@ import com.attendance.session.application.port.out.SessionRepository;
 import com.attendance.session.domain.ClassSession;
 import com.attendance.session.domain.SessionPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code StartSessionService}, en especial la sesión olvidada: si la sesión "abierta"
- * del curso ya venció, se guarda como cerrada y se abre una nueva en vez de reutilizarla.
- */
 class StartSessionServiceTest {
 
     private static final long COURSE_ID = 9L;
@@ -60,7 +55,6 @@ class StartSessionServiceTest {
 
     @Test
     void doubleClickThatLosesTheRaceReturnsTheWinnersSession() {
-        // La otra petición insertó su sesión entre nuestra búsqueda y nuestra inserción.
         sessions.save(openedAt(NOW, 1L));
         sessions.hideOpenSessionOnce();
 
@@ -88,10 +82,6 @@ class StartSessionServiceTest {
         return ClassSession.restore(id, COURSE_ID, INSTRUCTOR, "secreto", openedAt, null);
     }
 
-    /**
-     * Repositorio en memoria: asigna ids crecientes a las sesiones nuevas y, como la restricción única
-     * de la base, no admite dos sesiones abiertas del mismo curso.
-     */
     private static final class InMemorySessions implements SessionRepository {
 
         private final List<ClassSession> stored = new ArrayList<>();
@@ -128,7 +118,6 @@ class StartSessionServiceTest {
             return courseHasOpen ? Optional.empty() : Optional.of(save(session));
         }
 
-        /** Simula que otra petición insertó su sesión justo después de nuestra búsqueda. */
         void hideOpenSessionOnce() {
             hideOpenOnce = true;
         }

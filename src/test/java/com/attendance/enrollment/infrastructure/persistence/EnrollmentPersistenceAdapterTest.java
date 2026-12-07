@@ -14,11 +14,6 @@ import com.attendance.enrollment.domain.Course;
 import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
 
-/**
- * <h2>Propósito</h2>
- * {@code EnrollmentPersistenceAdapter} contra una base real (H2 con las migraciones de Flyway): casos
- * borde que la prueba de punta a punta no toca, como listas de más de 1000 valores o inscripciones repetidas.
- */
 @DataJpaTest
 @Import(EnrollmentPersistenceAdapter.class)
 class EnrollmentPersistenceAdapterTest {

@@ -1,18 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: piezas comunes de las páginas, para no repetirlas en cada plantilla.
-  - head(title): <head> con meta, título "<institución> · <title>", favicon, CSS y user-menu.js
-      (cierra el menú de usuario al hacer clic fuera o con Esc).
-      Uso: <head th:replace="~{fragments/layout :: head('Mis cursos')}"></head>
-  - header: encabezado con la institución (enlace al inicio) y, si hay sesión, "Mis cursos" (solo
-      instructor) y el menú de usuario: un círculo con la inicial que abre el nombre, el correo y
-      "Cerrar sesión" (POST /logout; th:action agrega el token CSRF). El menú es un <details>: se abre
-      y se cierra sin JavaScript; user-menu.js solo agrega el cierre al hacer clic fuera o con Esc.
-      Uso: <header th:replace="~{fragments/layout :: header}"></header>
-      No va en la portada (su tarjeta ya muestra al usuario) ni en la pantalla de proyección.
-  Modelo: institutionName (InstitutionModelAdvice) y currentUser (CurrentUserModelAdvice, null sin sesión).
-  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="head(title)">
     <meta charset="UTF-8">

@@ -6,24 +6,6 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code QrToken} y {@code TimeWindow} (puros, sin mocks).
- *
- * <h2>Responsabilidad SOLID</h2>
- * Prueba unitaria: se ejecuta sin levantar Spring (Mockito o adaptadores en memoria).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: escenarios descritos en cada método.</li>
- *   <li>Salida: aserciones sobre el resultado.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code QrToken}, {@code TimeWindow}</li>
- * </ul>
- */
 class QrTokenTest {
 
     @Test

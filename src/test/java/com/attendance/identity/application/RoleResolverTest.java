@@ -9,10 +9,6 @@ import org.junit.jupiter.api.Test;
 import com.attendance.identity.api.Role;
 import com.attendance.identity.domain.InstructorAllowlist;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code RoleResolver}: la regla que decide el rol al iniciar sesión.
- */
 class RoleResolverTest {
 
     private static final String EMAIL = "ana@example.com";

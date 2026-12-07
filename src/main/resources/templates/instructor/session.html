@@ -1,14 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y contador de asistentes.
-  Modelo: sessionId y windowSeconds.
-  Los datos para qr-rotator.js van en atributos data-* (sin variables globales ni scripts en línea, que
-  la Content-Security-Policy bloquearía). #connection-status muestra los avisos de conexión o de fin
-  de la sesión. #countdown-bar es un <progress> nativo: qr-rotator.js solo cambia su atributo value
-  (sin estilos en línea) y los lectores de pantalla lo entienden.
-  SECURITY: la página no contiene el secreto; solo la imagen del token ya firmado.
-  Depende de: SessionController, AttendeeCountController (contador), qr-rotator.js.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Proyección')}"></head>
 <body class="page-projection">
@@ -23,11 +13,9 @@ Propósito: pantalla que el instructor proyecta: QR grande, cuenta regresiva y c
         </div>
         <img id="qr" th:src="@{/instructor/sessions/{id}/qr.png(id=${sessionId})}" alt="Código QR de asistencia">
         <div class="stats">
-            <!-- Avisos de qr-rotator.js: sin conexión (sigue rotando y reintenta) o sesión terminada. -->
             <p id="connection-status" class="message message-warn" role="status" hidden></p>
             <div class="stat">
                 <span class="stat-label">Asistentes</span>
-                <!-- aria-live: un lector de pantalla anuncia cuando llega un asistente nuevo. -->
                 <strong id="count" aria-live="polite">0</strong>
             </div>
             <div class="stat">

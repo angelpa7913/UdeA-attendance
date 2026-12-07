@@ -38,11 +38,6 @@ import com.attendance.reporting.api.ReportFormat;
 import com.attendance.reporting.api.ReportSession;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios web de {@code ReportController}: un instructor solo ve y descarga reportes de sus sesiones,
- * y la descarga llega como archivo adjunto.
- */
 @WebMvcTest(controllers = ReportController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -119,7 +114,6 @@ class ReportControllerTest {
         verifyNoInteractions(describeReport, generateReport);
     }
 
-    // SecurityConfig exige la authority que DomainRestrictedOidcUserService asigna al iniciar sesión.
     private static OidcLoginRequestPostProcessor instructor() {
         return oidcLogin().authorities(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
     }

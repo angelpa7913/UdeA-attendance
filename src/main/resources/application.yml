@@ -1,23 +1,12 @@
-# Propósito: configuración por defecto (producción). Todo lo específico de una institución vive aquí.
-# Para otra institución o proveedor de login solo se cambian estos valores, nunca el código (Abierto/Cerrado).
-# Se enlaza con AttendanceProperties (prefijo "attendance").
-
 spring:
   application:
     name: attendance
 
-  # El .env solo se carga en los perfiles dev y postgres (ver application-dev.yml).
-  # SECURITY: en producción la configuración viene únicamente de variables de entorno.
-
-  # SECURITY: credenciales solo por variables de entorno (.env.example)
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
 
-  # SECURITY: tope del servidor para cualquier subida. Es más holgado que el límite real de la
-  # importación (attendance.import.max-file-size) para que el servidor alcance a leer el token CSRF del
-  # formulario y el instructor reciba un mensaje claro en vez de un 403.
   servlet:
     multipart:
       max-file-size: 10MB
@@ -26,7 +15,7 @@ spring:
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: validate        # el esquema lo maneja Flyway, nunca Hibernate
+      ddl-auto: validate
 
   flyway:
     enabled: true
@@ -36,10 +25,9 @@ spring:
     oauth2:
       client:
         registration:
-          # "oidc" es un id neutral (SecurityConfig.REGISTRATION_ID): el proveedor real lo define OIDC_ISSUER_URI
           oidc:
             client-id: ${OIDC_CLIENT_ID}
-            client-secret: ${OIDC_CLIENT_SECRET}   # SECURITY
+            client-secret: ${OIDC_CLIENT_SECRET}
             scope: openid, profile, email
             authorization-grant-type: authorization_code
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
@@ -49,34 +37,19 @@ spring:
 
 attendance:
   institution-name: "Universidad de Antioquia"
-  # Zona horaria en la que se muestran las horas (reporte CSV y pantalla del participante).
-  # En la base de datos todo se guarda en UTC.
   time-zone: ${ATTENDANCE_TIME_ZONE:America/Bogota}
   allowed-email-domains:
     - udea.edu.co
-  # Correos con rol de instructor aunque aún no tengan cursos, separados por comas. Sin esto, en una
-  # base vacía nadie podría importar el primer curso. Después basta con tener cursos a su nombre.
-  # SECURITY: quien esté aquí puede crear cursos e inscribir participantes.
   instructor-emails: ${INSTRUCTOR_EMAILS:}
   import:
-    max-file-size: 1MB        # tamaño máximo del CSV de inscritos
+    max-file-size: 1MB
   login:
-    # SECURITY: solo entran correos que el proveedor marca como verificados (email_verified=true).
-    # Google siempre envía el claim. Ponerlo en false solo con un proveedor que no lo envía y que no
-    # deja a los usuarios editar su correo.
     require-verified-email: true
   qr:
-    window-seconds: 20          # cada cuánto cambia el QR
-    tolerance-windows: 1        # ventanas anteriores aceptadas (latencia al escanear)
-    # Plazo entre el escaneo y el toque en "Registrar mi asistencia" (incluye el login si hacía falta).
-    # SECURITY: alargarlo amplía el tiempo en que sirve un QR fotografiado.
+    window-seconds: 20
+    tolerance-windows: 1
     login-grace-seconds: 120
-    image-size: 480             # lado en píxeles de la imagen del QR que se proyecta
+    image-size: 480
   session:
-    # Una sesión de asistencia abierta se considera cerrada pasado este tiempo, aunque el instructor
-    # olvide cerrarla. No hay tareas programadas: se calcula con el reloj cada vez que se consulta.
-    # SECURITY: evita que un QR fotografiado siga sirviendo días después.
     max-duration-minutes: 240
-    # SECURITY: clave maestra de la firma del QR (mínimo 32 caracteres; openssl rand -base64 32).
-    # Obligatoria. La base solo guarda un aleatorio por sesión: sin esta clave no sirve para firmar.
     token-key: ${ATTENDANCE_TOKEN_KEY}

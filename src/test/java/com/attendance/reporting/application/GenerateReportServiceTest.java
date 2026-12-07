@@ -20,26 +20,6 @@ import com.attendance.reporting.application.port.out.ReportExporter;
 import com.attendance.reporting.application.port.out.ReportRow;
 import com.attendance.shared.domain.Institution;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code GenerateReportService}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * Prueba unitaria: se ejecuta sin levantar Spring (Mockito o adaptadores en memoria).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: escenarios descritos en cada método.</li>
- *   <li>Salida: aserciones sobre el resultado.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code GenerateReportService}</li>
- *   <li>Fakes de {@code ReportExporter} y {@code ReportDataSource}</li>
- *   <li>{@code Clock.fixed}</li>
- * </ul>
- */
 class GenerateReportServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-03-04T12:00:00Z");
@@ -72,7 +52,6 @@ class GenerateReportServiceTest {
 
     @Test
     void generatesReportForOwnSessionWithoutAttendees() {
-        // "Nadie asistió" es un dato válido: no debe confundirse con una sesión ajena (404).
         assertThat(service(List.of(), List.of(exporter(true, "solo encabezados")))
                 .generate(SESSION_ID, ReportFormat.CSV, OWNER)).isPresent();
     }
@@ -86,7 +65,6 @@ class GenerateReportServiceTest {
 
     @Test
     void fileNameUsesInstitutionDateNotUtcDate() {
-        // 02:00 UTC del 4 de diciembre son las 21:00 del 3 de diciembre en Bogotá.
         final GenerateReportService service = service(List.of(ROW), List.of(exporter(true, "x")),
                 Instant.parse("2026-12-04T02:00:00Z"), ZoneId.of("America/Bogota"));
         assertThat(service.generate(SESSION_ID, ReportFormat.CSV, OWNER)).map(GeneratedReport::fileName)
@@ -118,7 +96,6 @@ class GenerateReportServiceTest {
         };
     }
 
-    /** La sesión SESSION_ID pertenece a OWNER; para cualquier otro correo no existe. */
     private record OwnedSessionDataSource(List<ReportRow> rows) implements ReportDataSource {
 
         @Override

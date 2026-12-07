@@ -6,10 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.security.oauth2.client.OAuth2ClientProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code OidcClientCredentialsCheck}: la aplicación no debe arrancar sin credenciales.
- */
 class OidcClientCredentialsCheckTest {
 
     @Test

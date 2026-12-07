@@ -20,11 +20,6 @@ import com.attendance.session.domain.QrPolicy;
 import com.attendance.session.infrastructure.config.TokenKeyProperties;
 import com.attendance.session.domain.SessionPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code CloseSessionService}, {@code GetCurrentTokenService} y
- * {@code CheckSessionOwnershipService}: solo el dueño opera su sesión y una sesión vencida ya no da QR.
- */
 class SessionServicesTest {
 
     private static final long SESSION_ID = 1L;

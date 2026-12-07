@@ -10,11 +10,6 @@ import com.attendance.identity.api.CurrentUser;
 import com.attendance.identity.api.Role;
 import com.attendance.identity.application.port.out.AuthenticatedUserProvider.AuthenticatedUser;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code GetCurrentUserService}. El rol ya llega calculado desde el inicio de sesión;
- * sus reglas se prueban en {@code RoleResolverTest}.
- */
 class GetCurrentUserServiceTest {
 
     @Test

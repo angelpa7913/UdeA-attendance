@@ -41,11 +41,6 @@ import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Verifica el escaneo sin sesión: {@code /attend} valida el QR antes del login (vence en segundos)
- * y {@code /attend/confirm} completa el registro con el instante del escaneo al volver.
- */
 @WebMvcTest(controllers = AttendanceController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -107,8 +102,6 @@ class AttendanceControllerTest {
 
     @Test
     void confirmRequiresLogin() throws Exception {
-        // Con el repositorio de clientes simulado Spring redirige a /login; en la app real, con un
-        // solo proveedor, va directo a /oauth2/authorization/oidc. Lo que importa: no registra.
         mvc.perform(get("/attend/confirm"))
                 .andExpect(status().is3xxRedirection());
         verifyNoInteractions(registerAttendance);
@@ -163,7 +156,6 @@ class AttendanceControllerTest {
 
     @Test
     void loggedInScanAlsoAsksForConfirmation() throws Exception {
-        // SECURITY: el GET nunca registra, ni siquiera con sesión iniciada.
         given(getCurrentUser.currentUser()).willReturn(Optional.of(participant()));
         given(prepareCheckIn.prepare(TOKEN)).willReturn(new CheckInPreparation.Ready(NOW));
 

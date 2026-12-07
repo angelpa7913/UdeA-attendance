@@ -20,11 +20,6 @@ import com.attendance.identity.application.RoleResolver;
 import com.attendance.identity.domain.InstructorAllowlist;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code DomainRestrictedOidcUserService}. El registro de prueba no tiene endpoint de
- * userinfo, así que el usuario se arma solo con el ID token, sin red.
- */
 class DomainRestrictedOidcUserServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-03-04T12:00:00Z");

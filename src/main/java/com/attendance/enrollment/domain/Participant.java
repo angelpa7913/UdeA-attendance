@@ -4,23 +4,6 @@ import java.util.Optional;
 
 import com.attendance.shared.domain.EmailAddress;
 
-/**
- * <h2>Propósito</h2>
- * Entidad de dominio: una persona que puede inscribirse (estudiante, asistente, empleado...).
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: reglas de un participante. Sin JPA (la entidad JPA es otra clase).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Atributos: {@code Long id} (puede ser nulo antes de guardar → usa {@code Optional<Long> id()}), {@code String email}, {@code String fullName}, {@code String externalId} (documento o código institucional, opcional).</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code EmailAddress} (shared.domain): valida y normaliza el correo.</li>
- * </ul>
- */
 public final class Participant {
 
     private final Long id;

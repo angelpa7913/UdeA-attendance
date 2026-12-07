@@ -22,31 +22,10 @@ import com.attendance.session.domain.QrPolicy;
 import com.attendance.session.infrastructure.config.TokenKeyProperties;
 import com.attendance.session.domain.SessionPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code ValidateTokenService} con {@code Clock.fixed} y un {@code TokenSigner} real o fake.
- *
- * <h2>Responsabilidad SOLID</h2>
- * Prueba unitaria: se ejecuta sin levantar Spring (Mockito o adaptadores en memoria).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: escenarios descritos en cada método.</li>
- *   <li>Salida: aserciones sobre el resultado.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code ValidateTokenService}</li>
- *   <li>{@code SessionRepository} en memoria</li>
- *   <li>{@code HmacTokenSigner} o fake</li>
- * </ul>
- */
 class ValidateTokenServiceTest {
 
     private static final long SESSION_ID = 1L;
     private static final long COURSE_ID = 9L;
-    // Base64, como los que produce SecureRandomSecretGenerator.
     private static final String SECRET = "c2VjcmV0by1kZS1wcnVlYmEtZGUtMzItYnl0ZXMtISE=";
     private static final Instant NOW = Instant.ofEpochSecond(1_000);
     private static final long CURRENT_WINDOW = 50L;
@@ -111,7 +90,6 @@ class ValidateTokenServiceTest {
 
     @Test
     void validateAtJudgesWindowAgainstScanInstant() {
-        // Ventana 45 vencida respecto a NOW (50), pero vigente en el instante del escaneo.
         final long oldWindow = CURRENT_WINDOW - 5;
         final Instant scannedAt = Instant.ofEpochSecond(oldWindow * 20);
 
@@ -121,8 +99,6 @@ class ValidateTokenServiceTest {
 
     @Test
     void reportsSessionPastMaxDurationAsClosedEvenIfNobodyClosedIt() {
-        // Abierta hace más de la duración máxima y nunca cerrada: el token sigue siendo auténtico,
-        // pero la sesión ya no acepta registros.
         final Instant openedLongAgo = NOW.minus(Duration.ofMinutes(MAX_DURATION_MINUTES)).minusSeconds(1);
         stored = ClassSession.restore(SESSION_ID, COURSE_ID, "instructor@x.com", SECRET, openedLongAgo,
                 null);

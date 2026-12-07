@@ -7,11 +7,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code EmailAddress} y {@code EmailDomainPolicy}: la regla que comparten el login y la
- * importación.
- */
 class EmailAddressTest {
 
     @Test
@@ -43,7 +38,6 @@ class EmailAddressTest {
         final EmailDomainPolicy policy = new EmailDomainPolicy(List.of("UdeA.edu.co"));
         assertThat(policy.isAllowed(new EmailAddress("ana@udea.edu.co"))).isTrue();
         assertThat(policy.isAllowed(new EmailAddress("ana@gmail.com"))).isFalse();
-        // Los subdominios no se aceptan implícitamente.
         assertThat(policy.isAllowed(new EmailAddress("ana@sub.udea.edu.co"))).isFalse();
     }
 

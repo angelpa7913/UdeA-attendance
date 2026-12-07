@@ -21,27 +21,6 @@ import com.attendance.enrollment.api.ListInstructorCoursesUseCase;
 import com.attendance.enrollment.infrastructure.config.ImportProperties;
 import com.attendance.identity.api.CurrentUser;
 
-/**
- * <h2>Propósito</h2>
- * Controlador delgado: lista los cursos del instructor e importa inscritos.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: valida entrada, llama un caso de uso y responde. Nada de repositorios.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>{@code GET /instructor/courses} → vista {@code instructor/courses}.</li>
- *   <li>{@code POST /instructor/courses/import} (multipart {@code file}) → redirige con el resumen.</li>
- *   <li>Ambas exigen rol de instructor (403 si no). Si otra importación simultánea modificó los mismos
- *       datos, la importación se revierte y el resumen pide intentarlo de nuevo.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
- *   <li>api de enrollment</li>
- * </ul>
- */
 @Controller
 public class CourseController {
 
@@ -73,7 +52,6 @@ public class CourseController {
     @PostMapping(COURSES_PATH + "/import")
     public String importFile(@RequestParam("file") MultipartFile file, CurrentUser user,
             RedirectAttributes attributes) throws IOException {
-        // SECURITY: el correo del instructor sale del usuario autenticado, nunca de un parámetro.
         attributes.addFlashAttribute("importSummary", importFrom(file, user.email()));
         return REDIRECT_TO_COURSES;
     }

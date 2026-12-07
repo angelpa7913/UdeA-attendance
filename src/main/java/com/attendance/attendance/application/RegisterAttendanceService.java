@@ -14,29 +14,6 @@ import com.attendance.enrollment.api.CheckEnrollmentUseCase;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code RegisterAttendanceUseCase}: ValidateToken → CheckEnrollment → save.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: orquesta; cada verificación vive en el módulo dueño.<br>
- * D: depende de las api de session y enrollment, no de sus clases internas.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: token crudo, correo del participante.</li>
- *   <li>Salida: {@code RegistrationResult}.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code session.api.ValidateTokenUseCase}</li>
- *   <li>{@code enrollment.api.CheckEnrollmentUseCase}</li>
- *   <li>{@code AttendanceRepository} (port.out)</li>
- *   <li>{@code Clock}</li>
- * </ul>
- */
-// Sin @Transactional a propósito: un choque con la PK marcaría toda la transacción para rollback.
 @Service
 public class RegisterAttendanceService implements RegisterAttendanceUseCase {
 

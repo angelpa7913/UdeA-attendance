@@ -7,21 +7,6 @@ import com.attendance.enrollment.application.port.out.EnrollmentRow;
 import com.attendance.shared.domain.EmailAddress;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Valida una fila de inscripción antes de guardarla: campos obligatorios, largo máximo (igual al de
- * las columnas de la base) y correo de un dominio permitido.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: solo valida; {@code ImportEnrollmentsService} orquesta. La regla del correo es la misma del
- * login ({@code EmailAddress} y {@code EmailDomainPolicy}, en shared).
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: {@code EnrollmentRow}.</li>
- *   <li>Salida: {@code Optional<String>} con el motivo del rechazo, vacío si la fila es válida.</li>
- * </ul>
- */
 final class EnrollmentRowValidator {
 
     private static final int MAX_EMAIL_LENGTH = 320;

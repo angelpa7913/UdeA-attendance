@@ -1,26 +1,11 @@
-# Propósito: perfil de desarrollo (activar con --spring.profiles.active=dev).
-# Usa H2 en memoria para no necesitar PostgreSQL. Las mismas migraciones Flyway deben correr aquí:
-# esa es la prueba de que el SQL es estándar.
-# Datos de prueba: db/dev/R__dev_seed.sql (solo se carga en este perfil).
-
-# Para probar desde el celular con un túnel HTTPS (cloudflared, ngrok): toma el host y el esquema
-# de las cabeceras X-Forwarded-*, así el QR y el redirect de OIDC usan la URL pública y no localhost.
-# SECURITY: solo es seguro detrás de un proxy que controle esas cabeceras. En producción se decide
-# según el despliegue (proxy inverso propio), no se activa a ciegas.
 server:
   forward-headers-strategy: framework
 
-# Carga el .env de la raíz del proyecto (formato KEY=valor, compatible con .properties).
-# "optional:" evita fallar si no existe. La ruta es relativa al directorio de ejecución.
-# SECURITY: .env está en .gitignore; las variables de entorno reales tienen prioridad sobre este archivo.
-# Solo se importa en dev/postgres: en producción (sin perfil) un .env olvidado no se carga.
 spring:
   config:
     import: "optional:file:.env[.properties]"
   flyway:
     locations: classpath:db/migration,classpath:db/dev
-    # Correos reales para probar el login (vienen del .env). Los valores por defecto no pueden
-    # iniciar sesión, pero dejan arrancar la app sin configurar nada.
     placeholders:
       dev_instructor_email: ${DEV_INSTRUCTOR_EMAIL:instructor@example.com}
       dev_participant_email: ${DEV_PARTICIPANT_EMAIL:participante@example.com}
@@ -30,15 +15,9 @@ spring:
     password: ""
   h2:
     console:
-      enabled: true             # SECURITY: solo en dev, nunca en producción
+      enabled: true
 
 attendance:
   session:
-    # Clave solo para desarrollo, para arrancar sin configurar nada. Nunca la uses en producción.
     token-key: ${ATTENDANCE_TOKEN_KEY:clave-de-desarrollo-no-usar-en-produccion-0123456789}
   institution-name: "Institución de desarrollo"
-  # En dev se puede entrar con la cuenta institucional y con cuentas personales de prueba.
-  allowed-email-domains:
-    - udea.edu.co
-    - example.com
-    - gmail.com

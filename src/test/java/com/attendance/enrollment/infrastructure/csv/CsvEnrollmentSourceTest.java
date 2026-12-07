@@ -15,10 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import com.attendance.enrollment.application.port.out.EnrollmentRow;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code CsvEnrollmentSource}: comillas, separador, BOM y estructura inválida.
- */
 class CsvEnrollmentSourceTest {
 
     private static final String HEADER = "email,full_name,course_code,course_group,course_name,external_id\n";

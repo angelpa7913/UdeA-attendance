@@ -10,23 +10,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.IdClass;
 import jakarta.persistence.Table;
 
-/**
- * <h2>Propósito</h2>
- * Entidad JPA de {@code attendance_records}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: solo mapeo.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Campos: PK compuesta ({@code sessionId}, {@code participantId}), {@code registeredAt}.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>Jakarta Persistence</li>
- * </ul>
- */
 @Entity
 @Table(name = "attendance_records")
 @IdClass(AttendanceRecordId.class)
@@ -57,7 +40,6 @@ public class AttendanceRecordJpaEntity implements Persistable<AttendanceRecordId
         return new AttendanceRecordId(sessionId, participantId);
     }
 
-    /** Siempre nuevo: fuerza un INSERT, para que un duplicado choque con la PK y no haga un merge. */
     @Override
     public boolean isNew() {
         return true;

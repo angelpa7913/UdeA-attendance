@@ -14,10 +14,6 @@ import com.attendance.attendance.api.RegistrationResult;
 import com.attendance.session.api.ValidateTokenUseCase;
 import com.attendance.session.api.ValidatedSession;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code PrepareCheckInService}: validar el QR al escanearlo, sin registrar nada.
- */
 class PrepareCheckInServiceTest {
 
     private static final String TOKEN = "1.50.firma";

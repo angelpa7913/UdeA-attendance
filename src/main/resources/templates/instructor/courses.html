@@ -1,14 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: lista de cursos del instructor y formulario para importar inscritos.
-  Modelo: courses (List<CourseSummary>) e importSummary (opcional, flash attribute tras importar).
-  - Por cada curso, una tarjeta: POST /instructor/sessions con courseId oculto → "Iniciar sesión de asistencia".
-  - Importación: multipart POST /instructor/courses/import (CSV) y, después, importadas, omitidas y errores.
-    Va en un <details> plegable (sin JavaScript), abierto de entrada si aún no hay cursos.
-  SECURITY: todos los formularios POST llevan el token CSRF (th:action lo agrega solo).
-  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
-  Depende de: CourseController, SessionController.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Mis cursos')}"></head>
 <body>
@@ -19,7 +9,6 @@ Propósito: lista de cursos del instructor y formulario para importar inscritos.
             <span class="badge" th:unless="${#lists.isEmpty(courses)}" th:text="${#lists.size(courses)}">1</span>
         </div>
 
-        <!-- Resultado de la última importación: verde si todo entró, amarillo si hubo filas con error. -->
         <section th:if="${importSummary}" role="status"
                  th:class="${#lists.isEmpty(importSummary.errors)} ? 'message message-ok import-result' : 'message message-warn import-result'">
             <h2>Importación terminada</h2>
@@ -97,7 +86,6 @@ Propósito: lista de cursos del instructor y formulario para importar inscritos.
             </div>
             <form th:action="@{/instructor/courses/import}" method="post" enctype="multipart/form-data">
                 <label for="import-file">Archivo CSV</label>
-                <!-- El input ocupa toda la zona punteada: se puede hacer clic o soltar el archivo encima. -->
                 <input id="import-file" class="dropzone" type="file" name="file" accept=".csv" required>
                 <button type="submit">Importar</button>
             </form>

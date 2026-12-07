@@ -22,26 +22,6 @@ import com.attendance.reporting.api.ReportFormat;
 import com.attendance.reporting.api.ReportSession;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Controlador delgado: página del reporte y descarga.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: valida, llama el caso de uso y responde.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>{@code GET /instructor/sessions/{id}/report} → vista {@code instructor/report} con curso y fecha;
- *       404 si la sesión no existe o es de otro instructor.</li>
- *   <li>{@code GET /instructor/sessions/{id}/report/download?format=CSV} → archivo.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code identity.api.CurrentUser} (lo inyecta {@code CurrentUserArgumentResolver})</li>
- *   <li>api de reporting</li>
- * </ul>
- */
 @Controller
 public class ReportController {
 
@@ -61,7 +41,6 @@ public class ReportController {
 
     @GetMapping(REPORT_PATH)
     public String report(@PathVariable long id, CurrentUser user, Model model) {
-        // SECURITY: el correo del instructor sale del usuario autenticado, nunca de la URL.
         final ReportSession session = describeReport.describe(id, user.email())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         model.addAttribute("reportSession", session);

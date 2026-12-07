@@ -14,29 +14,9 @@ import com.attendance.reporting.api.ReportSession;
 import com.attendance.reporting.application.port.out.ReportDataSource;
 import com.attendance.reporting.application.port.out.ReportRow;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code ReportDataSource} con SQL nativo ({@code JdbcClient}) sobre las vistas
- * {@code report_sessions} y {@code attendance_report}. No usa JPA: no hay entidades de reporte.
- *
- * <h2>Responsabilidad SOLID</h2>
- * D/L: adaptador intercambiable. Solo lectura.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Las del puerto.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code ReportDataSource}, {@code ReportRow} (port.out), {@code ReportSession} (api)</li>
- * </ul>
- */
 @Component
 public class JdbcReportDataSource implements ReportDataSource {
 
-    // SECURITY: parámetros enlazados; los valores nunca se concatenan en el SQL. Ambas consultas filtran
-    // por instructor: una sesión ajena no devuelve nada.
     private static final String SESSION_SQL = """
             SELECT session_id, course_code, course_group, course_name, session_opened_at
             FROM report_sessions

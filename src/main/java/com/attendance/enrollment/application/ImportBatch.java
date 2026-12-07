@@ -14,21 +14,6 @@ import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
 import com.attendance.shared.domain.EmailAddress;
 
-/**
- * <h2>Propósito</h2>
- * Estado de una importación: los cursos y participantes del archivo que ya existen se cargan con dos
- * consultas al empezar; los nuevos se guardan la primera vez que aparecen y se reutilizan en las filas
- * siguientes. Así la importación no hace varias consultas por fila.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: resuelve el curso y el participante de cada fila; no valida ni cuenta.
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: filas ya validadas y el correo del instructor que importa.</li>
- *   <li>Salida: la {@code Enrollment} de cada fila, o vacío si el curso es de otro instructor.</li>
- * </ul>
- */
 final class ImportBatch {
 
     private final EnrollmentImportRepository repository;
@@ -57,10 +42,8 @@ final class ImportBatch {
     }
 
     Optional<Enrollment> enrollmentFor(EnrollmentRow row) {
-        // SECURITY: el instructor es quien importa; la fila nunca lo decide.
         final Course course = courses.computeIfAbsent(CourseKey.of(row), key -> repository.saveCourse(
                 Course.create(row.courseCode(), row.courseGroup(), row.courseName(), instructorEmail)));
-        // SECURITY: nadie puede inscribir personas en el curso de otro instructor.
         if (!course.isInstructedBy(instructorEmail)) {
             return Optional.empty();
         }
@@ -70,7 +53,6 @@ final class ImportBatch {
         return Optional.of(new Enrollment(participant.id().orElseThrow(), course.id().orElseThrow()));
     }
 
-    /** Clave natural del curso: código + grupo (UNIQUE en la tabla), sin espacios a los lados. */
     private record CourseKey(String code, String group) {
 
         static CourseKey of(Course course) {

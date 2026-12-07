@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Propósito: define el build del monolito modular (un solo .jar).
-  Responsabilidad SOLID: archivo de configuración; no contiene lógica.
-  Notas:
-    - Spring Boot 3 + Spring Modulith (verificación de límites entre módulos).
-    - PostgreSQL por defecto y H2 para pruebas y para el perfil Maven "dev": el código no depende del motor.
-    - Checkstyle se ejecuta en la fase "validate": si una regla falla, el build falla.
--->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -48,7 +40,6 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- Web + vistas -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -62,7 +53,6 @@
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
 
-        <!-- Seguridad: cualquier proveedor OAuth2/OIDC configurado en YAML -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
@@ -72,7 +62,6 @@
             <artifactId>spring-boot-starter-oauth2-client</artifactId>
         </dependency>
 
-        <!-- Persistencia: JPA + Flyway con SQL estándar -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-data-jpa</artifactId>
@@ -90,28 +79,23 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <!-- H2 solo para pruebas; para el perfil dev se agrega con el perfil Maven "dev" (abajo).
-             SECURITY: así no queda empaquetado en el .jar de producción. -->
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
 
-        <!-- Monolito modular -->
         <dependency>
             <groupId>org.springframework.modulith</groupId>
             <artifactId>spring-modulith-starter-core</artifactId>
         </dependency>
 
-        <!-- Lectura de CSV (comillas, separador ; de Excel en español, BOM) -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-csv</artifactId>
             <version>${commons-csv.version}</version>
         </dependency>
 
-        <!-- Imagen del QR -->
         <dependency>
             <groupId>com.google.zxing</groupId>
             <artifactId>core</artifactId>
@@ -123,14 +107,12 @@
             <version>${zxing.version}</version>
         </dependency>
 
-        <!-- Genera metadatos para autocompletar attendance.* en el IDE -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
 
-        <!-- Pruebas: JUnit 5 + Mockito vienen en spring-boot-starter-test -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
@@ -152,7 +134,6 @@
             <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
-        <!-- Prueba de punta a punta sobre PostgreSQL real (perfil Maven "it", necesita Docker) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-testcontainers</artifactId>
@@ -171,9 +152,6 @@
     </dependencies>
 
     <profiles>
-        <!-- Desarrollo local con H2: mvn spring-boot:run -Pdev
-             (activa también el perfil de Spring "dev"; para dev,postgres agrega
-             -Dspring-boot.run.profiles=dev,postgres). -->
         <profile>
             <id>dev</id>
             <properties>
@@ -187,9 +165,6 @@
                 </dependency>
             </dependencies>
         </profile>
-        <!-- Pruebas de integración contra PostgreSQL (Testcontainers): mvn verify -Pit
-             Necesita Docker. Corre las clases *IT con Failsafe; sin el perfil, mvn verify no usa Docker.
-             Correrlo antes de cada despliegue. -->
         <profile>
             <id>it</id>
             <build>
@@ -220,7 +195,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!-- Expone la ruta del jar de Mockito como propiedad (org.mockito:mockito-core:jar) -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>
@@ -232,8 +206,6 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- Carga Mockito como agente al arrancar la JVM: JDK 21 avisa que la carga dinámica de
-                 agentes se prohibirá en el futuro. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

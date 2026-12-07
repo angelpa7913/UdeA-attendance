@@ -1,14 +1,3 @@
-# Propósito: combinar con dev para probar todo igual que en dev, pero sobre PostgreSQL en vez de H2:
-#   docker compose up -d
-#   mvn spring-boot:run -Pdev -Dspring-boot.run.profiles=dev,postgres
-# El orden importa: el último perfil gana, así que este reemplaza la base de datos de dev.
-# Sirve para comprobar que las migraciones y los datos de prueba son SQL portable de verdad.
-# Sin ningún perfil, la app ya usa PostgreSQL (DB_URL) y no carga datos de prueba: así es producción.
-
-# Carga el .env de la raíz del proyecto (formato KEY=valor, compatible con .properties).
-# "optional:" evita fallar si no existe. La ruta es relativa al directorio de ejecución.
-# SECURITY: .env está en .gitignore; las variables de entorno reales tienen prioridad sobre este archivo.
-# Solo se importa en dev/postgres: en producción (sin perfil) un .env olvidado no se carga.
 spring:
   config:
     import: "optional:file:.env[.properties]"
@@ -16,4 +5,3 @@ spring:
     url: ${DB_URL}
     username: ${DB_USER}
     password: ${DB_PASSWORD}
-# La consola H2 de dev queda activa pero no se usa: H2ConsoleSecurityConfig (perfil dev) la necesita.

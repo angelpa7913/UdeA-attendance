@@ -219,7 +219,7 @@ Otras opciones, todas con un valor por defecto razonable (ver `application.yml`)
 | `ATTENDANCE_IMPORT_MAXFILESIZE` | 1MB | Tamaño máximo del CSV de inscritos (el servidor acepta hasta 10MB para poder explicar el error) |
 | `ATTENDANCE_LOGIN_REQUIREVERIFIEDEMAIL` | true | Solo entran correos con `email_verified=true`. Ponerlo en `false` solo con un proveedor que no envía el claim y no deja editar el correo |
 
-> **Nunca** pongas `SPRING_PROFILES_ACTIVE=dev` en producción: carga datos de prueba, acepta `gmail.com` y
+> **Nunca** pongas `SPRING_PROFILES_ACTIVE=dev` en producción: carga datos de prueba, abre la consola H2 y
 > confía en cabeceras de cualquier origen.
 
 ---

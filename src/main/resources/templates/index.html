@@ -1,24 +1,9 @@
 <!DOCTYPE html>
-<!--
-Propósito: página pública de inicio: una tarjeta centrada y, sin sesión, "Cómo funciona" en 3 pasos.
-  Modelo: institutionName (InstitutionModelAdvice), loginPath (LoginLinkAdvice), allowedDomains
-  (HomeController, siempre), currentUser (HomeController, solo si hay sesión) y, tras un login
-  fallido, loginError.
-  - Sin sesión: dominios permitidos y botón "Iniciar sesión" (loginPath).
-  - Instructor: tarjeta-enlace a /instructor/courses. Participante: "Escanea el QR que proyecta tu instructor".
-  - Con sesión: inicial del nombre (o del correo si no hay nombre) y botón "Cerrar sesión" (POST
-    /logout; th:action agrega el token CSRF).
-  El rol no es una authority de Spring Security, por eso se decide con currentUser.instructor.
-  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea ni
-  imágenes data:). Son decorativos (aria-hidden): el texto ya lo dice todo.
-  Depende de: HomeController.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Asistencia')}"></head>
 <body class="page-home page-center">
     <main>
         <section class="card card-centered home-card">
-            <!-- Celular con un código QR en la pantalla. -->
             <svg class="home-icon" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor"
                  stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="6" y="2" width="12" height="20" rx="2.5"/>
@@ -31,10 +16,9 @@ Propósito: página pública de inicio: una tarjeta centrada y, sin sesión, "C�
             <h1 th:text="${institutionName}">Institución</h1>
             <p class="subtitle">Registro de asistencia</p>
 
-            <!-- Login fallido (LoginFailureHandler). El código nunca se imprime: solo elige el mensaje. -->
             <section id="login-error" role="alert" th:if="${loginError != null}" th:switch="${loginError}">
                 <p th:case="'email_domain_not_allowed'">
-                    No pudiste entrar porque tu correo no pertenece a la institución. Al volver a
+                    No pudiste entrar porque tu correo no es de la UdeA. Al volver a
                     iniciar sesión podrás elegir otra cuenta.
                 </p>
                 <p th:case="'email_not_verified'">
@@ -47,8 +31,7 @@ Propósito: página pública de inicio: una tarjeta centrada y, sin sesión, "C�
 
             <th:block th:if="${currentUser == null}">
                 <p class="home-lead">
-                    <!-- En una sola línea a propósito: los saltos dentro del bucle dejaban un espacio antes del punto. -->
-                    Inicia sesión con tu cuenta institucional<th:block th:unless="${#lists.isEmpty(allowedDomains)}"> (<th:block th:each="domain, iteration : ${allowedDomains}"><strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span></th:block>)</th:block>.
+                    Ingresa con tu correo de la UdeA<th:block th:unless="${#lists.isEmpty(allowedDomains)}"> (<th:block th:each="domain, iteration : ${allowedDomains}"><strong th:text="'@' + ${domain}">@dominio</strong><span th:unless="${iteration.last}"> o </span></th:block>)</th:block>.
                 </p>
                 <a class="button button-block" th:href="@{${loginPath}}">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"
@@ -106,7 +89,7 @@ Propósito: página pública de inicio: una tarjeta centrada y, sin sesión, "C�
                 <li>
                     <span class="step-number" aria-hidden="true">1</span>
                     <strong>Inicia sesión</strong>
-                    <span>con tu correo institucional</span>
+                    <span>con tu correo de la UdeA</span>
                 </li>
                 <li>
                     <span class="step-number" aria-hidden="true">2</span>

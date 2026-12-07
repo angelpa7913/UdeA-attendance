@@ -15,28 +15,6 @@ import com.attendance.reporting.application.port.out.ReportDataSource;
 import com.attendance.reporting.application.port.out.ReportExporter;
 import com.attendance.shared.domain.Institution;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code GenerateReportUseCase}: elige el exportador según el formato.
- *
- * <h2>Responsabilidad SOLID</h2>
- * O: recibe {@code List<ReportExporter>}; agregar PDF no toca esta clase.<br>
- * S: no sabe cómo se escribe un CSV.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: sessionId, formato, instructor.</li>
- *   <li>Salida: {@code Optional<GeneratedReport>}: vacío si no hay exportador para el formato o la sesión
- *       no es del instructor. Una sesión propia sin asistentes genera un archivo solo con encabezados.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code ReportExporter}, {@code ReportDataSource} (port.out)</li>
- *   <li>{@code AttendanceProperties}</li>
- *   <li>{@code Clock}</li>
- * </ul>
- */
 @Service
 public class GenerateReportService implements GenerateReportUseCase {
 
@@ -67,19 +45,16 @@ public class GenerateReportService implements GenerateReportUseCase {
 
     private Optional<GeneratedReport> export(ReportExporter exporter, long sessionId, ReportFormat format,
             String instructorEmail) {
-        // SECURITY: la cabecera se filtra por instructor; una sesión ajena no devuelve nada.
         return reportDataSource.sessionFor(sessionId, instructorEmail)
                 .map(session -> new GeneratedReport(fileName(sessionId, format), format.contentType(),
                         exporter.export(reportDataSource.rowsFor(sessionId, instructorEmail))));
     }
 
-    // La fecha es la de la institución: el reloj va en UTC y en Colombia a las 19:00 ya es "mañana".
     private String fileName(long sessionId, ReportFormat format) {
         return safe(institution.name()) + FILE_NAME_SEPARATOR + sessionId + FILE_NAME_SEPARATOR
                 + LocalDate.now(clock.withZone(institution.timeZone())) + "." + format.extension();
     }
 
-    // SECURITY: el nombre del archivo no debe llevar caracteres que alteren la cabecera o la ruta.
     private static String safe(String value) {
         return Normalizer.normalize(value, Normalizer.Form.NFD)
                 .replaceAll(DIACRITICS, "")

@@ -2,23 +2,6 @@ package com.attendance.attendance.domain;
 
 import java.time.Instant;
 
-/**
- * <h2>Propósito</h2>
- * Objeto de dominio: el participante X asistió a la sesión Y en el instante Z.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: inmutable, sin Spring ni JPA.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Componentes: {@code long sessionId}, {@code long participantId}, {@code Instant registeredAt}.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>Nada (solo {@code java.time}).</li>
- * </ul>
- */
 public record AttendanceRecord(long sessionId, long participantId, Instant registeredAt) {
 
     public AttendanceRecord {

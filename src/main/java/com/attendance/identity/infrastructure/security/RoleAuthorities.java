@@ -7,13 +7,6 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import com.attendance.identity.api.Role;
 
-/**
- * <h2>Propósito</h2>
- * Traduce entre {@code Role} y las authorities de Spring Security ({@code ROLE_INSTRUCTOR}).
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: un único lugar conoce el prefijo {@code ROLE_}; el resto del sistema solo ve {@code Role}.
- */
 final class RoleAuthorities {
 
     private static final String PREFIX = "ROLE_";

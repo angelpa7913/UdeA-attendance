@@ -25,11 +25,6 @@ import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.enrollment.domain.Participant;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code ImportEnrollmentsService}: reglas de propiedad del curso, validación de filas y
- * errores de lectura. Usa una fuente fija y un repositorio en memoria (sin Spring).
- */
 class ImportEnrollmentsServiceTest {
 
     private static final String INSTRUCTOR = "profe@x.com";
@@ -144,7 +139,6 @@ class ImportEnrollmentsServiceTest {
         };
     }
 
-    /** Repositorio en memoria: asigna ids crecientes, como la base de datos. */
     private static final class InMemoryEnrollments implements EnrollmentImportRepository {
 
         private final List<Course> courses = new ArrayList<>();

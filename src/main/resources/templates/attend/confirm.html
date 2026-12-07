@@ -1,13 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: pide al participante que confirme su asistencia tras escanear el QR (diseño para móvil).
-  El QR ya se validó y el instante del escaneo quedó en la sesión HTTP (AttendanceController).
-  SECURITY: el registro lo hace el POST (con token CSRF, que th:action agrega solo), nunca el GET:
-  así una vista previa del enlace en un chat o el prefetch del navegador no registran a nadie.
-  Modelo: currentUser (para mostrar con qué cuenta se registrará).
-  confirm-submit.js desactiva el botón al enviar (evita el doble toque); sin el script todo funciona igual.
-  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Confirmar asistencia')}"></head>
 <body class="page-center">

@@ -4,23 +4,6 @@ import java.util.Optional;
 
 import com.attendance.shared.domain.EmailAddress;
 
-/**
- * <h2>Propósito</h2>
- * Entidad de dominio: un curso, grupo, evento o capacitación con su instructor.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: sabe si un correo es su instructor. Nombres genéricos.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Atributos: {@code Long id}, {@code String code}, {@code String group}, {@code String name}, {@code String instructorEmail}.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code EmailAddress} (shared.domain): valida y normaliza el correo del instructor.</li>
- * </ul>
- */
 public final class Course {
 
     private final Long id;
@@ -40,7 +23,6 @@ public final class Course {
         this.instructorEmail = new EmailAddress(instructorEmail).value();
     }
 
-    /** Crea un curso sin id. La clave natural es código + grupo (UNIQUE en la tabla). */
     public static Course create(String code, String group, String name, String instructorEmail) {
         return new Course(null, code, group, name, instructorEmail);
     }

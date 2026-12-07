@@ -3,13 +3,6 @@ package com.attendance.attendance.infrastructure.persistence;
 import java.io.Serializable;
 import java.util.Objects;
 
-/**
- * <h2>Propósito</h2>
- * Clave primaria compuesta de {@code attendance_records}.
- *
- * <h2>Depende de</h2>
- * Nada.
- */
 public class AttendanceRecordId implements Serializable {
 
     private static final long serialVersionUID = 1L;

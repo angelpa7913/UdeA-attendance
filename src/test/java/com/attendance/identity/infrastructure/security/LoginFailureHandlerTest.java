@@ -9,11 +9,6 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 
-/**
- * <h2>Propósito</h2>
- * Verifica que un login fallido vuelve a la portada con un código de una lista cerrada, y que
- * cualquier otro motivo (o el texto del proveedor) nunca viaja en la URL.
- */
 class LoginFailureHandlerTest {
 
     private final LoginFailureHandler handler = new LoginFailureHandler();

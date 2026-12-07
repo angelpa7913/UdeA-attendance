@@ -35,15 +35,6 @@ import com.attendance.shared.config.AttendanceProperties;
 
 import jakarta.servlet.RequestDispatcher;
 
-/**
- * <h2>Propósito</h2>
- * Verifica que los errores se muestran con las páginas propias (templates/error/403.html, 404.html y
- * error.html), con el nombre de la institución y sin detalles técnicos.
- *
- * <h2>Cómo</h2>
- * MockMvc no reenvía a {@code /error} por sí solo, así que se simula lo que hace el contenedor:
- * llamar a {@code /error} con el código en el atributo estándar {@code jakarta.servlet.error.status_code}.
- */
 @WebMvcTest(controllers = HomeController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -72,8 +63,6 @@ class ErrorPagesTest {
     @MockitoBean
     private ClientRegistrationRepository clientRegistrations;
 
-    // Encabezado común (fragments/layout.html): quien llega a un error con sesión puede cerrarla desde ahí,
-    // por ejemplo un participante que abrió /instructor/courses con la cuenta equivocada.
     @Test
     void errorPageHeaderShowsUserAndLogoutWhenLoggedIn() throws Exception {
         given(getCurrentUser.currentUser()).willReturn(Optional.of(
@@ -109,10 +98,6 @@ class ErrorPagesTest {
                 .andExpect(content().string(not(containsString(WHITELABEL))));
     }
 
-    /**
-     * Spring Boot solo crea el resolvedor de templates/error/&lt;código&gt;.html cuando hay un
-     * DispatcherServlet real, que en @WebMvcTest no existe. Se registra el mismo de la aplicación.
-     */
     @TestConfiguration
     static class ErrorViews {
 
@@ -124,7 +109,6 @@ class ErrorPagesTest {
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder errorWithStatus(
             int status) {
-        // Accept: text/html como un navegador; sin él, Spring responde el error en JSON (para APIs).
         return get("/error").accept(MediaType.TEXT_HTML)
                 .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, status).with(oidcLogin());
     }

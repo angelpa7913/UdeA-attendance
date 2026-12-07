@@ -40,11 +40,6 @@ import com.attendance.identity.infrastructure.security.LoginFailureHandler;
 import com.attendance.identity.infrastructure.security.SecurityConfig;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios web de {@code CourseController}: solo un instructor ve sus cursos e importa, y un choque
- * con otra importación se explica en el resumen en vez de terminar en un error 500.
- */
 @WebMvcTest(controllers = CourseController.class, properties = {
     "attendance.institution-name=Institución de prueba",
     "attendance.allowed-email-domains=example.com",
@@ -94,7 +89,6 @@ class CourseControllerTest {
 
     @Test
     void missingCurrentUserIsUnauthorized() throws Exception {
-        // CurrentUserArgumentResolver: sin usuario en una ruta protegida solo puede ser un error.
         given(getCurrentUser.currentUser()).willReturn(Optional.empty());
         mvc.perform(get("/instructor/courses").with(instructor())).andExpect(status().isUnauthorized());
         verifyNoInteractions(listInstructorCourses);
@@ -132,7 +126,6 @@ class CourseControllerTest {
                                 + "intenta de nuevo."))));
     }
 
-    // SecurityConfig exige la authority que DomainRestrictedOidcUserService asigna al iniciar sesión.
     private static OidcLoginRequestPostProcessor instructor() {
         return oidcLogin().authorities(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
     }

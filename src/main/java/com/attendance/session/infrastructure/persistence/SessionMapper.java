@@ -2,23 +2,6 @@ package com.attendance.session.infrastructure.persistence;
 
 import com.attendance.session.domain.ClassSession;
 
-/**
- * <h2>Propósito</h2>
- * Convierte {@code ClassSession} ↔ {@code SessionJpaEntity}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: solo conversión.<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>{@code toDomain(SessionJpaEntity)}, {@code toJpa(ClassSession)}.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code ClassSession}, {@code SessionJpaEntity}</li>
- * </ul>
- */
 public final class SessionMapper {
 
     private SessionMapper() {

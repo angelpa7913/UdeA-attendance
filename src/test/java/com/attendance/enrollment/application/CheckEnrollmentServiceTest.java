@@ -10,25 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import com.attendance.enrollment.application.port.out.EnrollmentQueries;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code CheckEnrollmentService}.
- *
- * <h2>Responsabilidad SOLID</h2>
- * Prueba unitaria: se ejecuta sin levantar Spring (Mockito o adaptadores en memoria).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: escenarios descritos en cada método.</li>
- *   <li>Salida: aserciones sobre el resultado.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code CheckEnrollmentService}</li>
- *   <li>{@code EnrollmentQueries} en memoria o mock</li>
- * </ul>
- */
 class CheckEnrollmentServiceTest {
 
     private final EnrollmentQueries repository = mock(EnrollmentQueries.class);

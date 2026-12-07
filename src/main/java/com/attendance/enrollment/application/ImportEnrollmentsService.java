@@ -22,28 +22,6 @@ import com.attendance.enrollment.application.port.out.EnrollmentSource;
 import com.attendance.enrollment.domain.Enrollment;
 import com.attendance.shared.domain.EmailDomainPolicy;
 
-/**
- * <h2>Propósito</h2>
- * Implementa {@code ImportEnrollmentsUseCase}: elige la fuente, valida filas y guarda.
- *
- * <h2>Responsabilidad SOLID</h2>
- * S: orquesta la importación; la validación de cada fila está en {@code EnrollmentRowValidator} y la
- * resolución de cursos y participantes en {@code ImportBatch}.<br>
- * O: recibe {@code List<EnrollmentSource>} y elige con {@code supports} (sin if por formato).<br>
- *
- * <h2>Entradas / salidas</h2>
- * <ul>
- *   <li>Entrada: sourceType, datos, correo del instructor.</li>
- *   <li>Salida: {@code ImportSummary}. Si otra importación simultánea choca con esta, se propaga
- *       {@code DataIntegrityViolationException} y la transacción completa se revierte.</li>
- * </ul>
- *
- * <h2>Depende de</h2>
- * <ul>
- *   <li>{@code EnrollmentSource}, {@code EnrollmentImportRepository} (port.out)</li>
- *   <li>{@code AttendanceProperties}, {@code EmailDomainPolicy} (shared)</li>
- * </ul>
- */
 @Service
 public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
 
@@ -75,11 +53,9 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
         try {
             rows = source.read(data);
         } catch (IllegalArgumentException e) {
-            // Mensaje propio de la fuente ("faltan las columnas ..."): sirve para el usuario.
             LOG.info("Importación rechazada: {}", e.getMessage());
             return failure("No se pudo leer el archivo: " + e.getMessage());
         } catch (UncheckedIOException e) {
-            // SECURITY: el detalle técnico va al log, nunca a la pantalla.
             LOG.warn("Error de E/S leyendo el archivo de inscritos", e);
             return failure("No se pudo leer el archivo. Inténtalo de nuevo.");
         }
@@ -87,7 +63,6 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
     }
 
     private ImportSummary importRows(List<EnrollmentRow> rows, String instructorEmail) {
-        // Cada fila se valida una sola vez; el lote solo carga lo que necesitan las válidas.
         final List<Optional<String>> validation = rows.stream().map(validator::validate).toList();
         final List<EnrollmentRow> validRows = IntStream.range(0, rows.size())
                 .filter(index -> validation.get(index).isEmpty())
@@ -108,7 +83,6 @@ public class ImportEnrollmentsService implements ImportEnrollmentsUseCase {
         return new ImportSummary(imported, rows.size() - imported, errors);
     }
 
-    // Fila ya validada: agrega su inscripción al lote o devuelve por qué no se pudo.
     private static Optional<String> enroll(EnrollmentRow row, ImportBatch batch, Set<Enrollment> enrollments) {
         final Optional<Enrollment> enrollment = batch.enrollmentFor(row);
         enrollment.ifPresent(enrollments::add);

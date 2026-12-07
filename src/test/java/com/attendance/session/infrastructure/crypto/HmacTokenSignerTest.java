@@ -6,10 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import com.attendance.session.infrastructure.config.TokenKeyProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code HmacTokenSigner} con secretos reales de {@code SecureRandomSecretGenerator}.
- */
 class HmacTokenSignerTest {
 
     private final HmacTokenSigner signer = new HmacTokenSigner(new TokenKeyProperties("clave-maestra-de-pruebas-0123456789abcdef"));
@@ -37,7 +33,6 @@ class HmacTokenSignerTest {
 
     @Test
     void signatureIsUselessWithoutTheMasterKey() {
-        // Quien tenga una copia de la base (el secreto de la sesión) pero no la clave maestra no puede firmar.
         final String secret = secrets.newSecret();
         final HmacTokenSigner withAnotherKey =
                 new HmacTokenSigner(new TokenKeyProperties("otra-clave-maestra-distinta-0123456789"));

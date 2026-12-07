@@ -8,11 +8,6 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-/**
- * <h2>Propósito</h2>
- * Reglas puras de vencimiento de {@code ClassSession}: una sesión olvidada se considera cerrada
- * pasada la duración máxima, sin hilos ni tareas programadas.
- */
 class ClassSessionTest {
 
     private static final Instant OPENED_AT = Instant.ofEpochSecond(10_000);
@@ -27,7 +22,6 @@ class ClassSessionTest {
     @Test
     void isClosedOnceMaxDurationIsReached() {
         assertThat(openSession().isOpenAt(EXPIRES_AT, MAX)).isFalse();
-        // El estado guardado no cambia: nadie la cerró, solo venció.
         assertThat(openSession().isOpen()).isTrue();
     }
 

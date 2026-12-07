@@ -13,10 +13,6 @@ import com.attendance.reporting.api.ReportFormat;
 import com.attendance.reporting.application.port.out.ReportRow;
 import com.attendance.shared.config.AttendanceProperties;
 
-/**
- * <h2>Propósito</h2>
- * Escenarios de {@code CsvReportExporter}: protección contra fórmulas, escape y zona horaria.
- */
 class CsvReportExporterTest {
 
     private static final Instant OPENED = Instant.parse("2026-12-02T14:00:00Z");

@@ -1,14 +1,4 @@
 <!DOCTYPE html>
-<!--
-Propósito: resumen de la sesión y botones para descargar el reporte.
-  Modelo: reportSession (ReportSession: curso, grupo y nombre), openedAt (apertura, en la zona
-  attendance.time-zone) y formats (ReportFormat.values()). Hay un botón por formato, así al agregar
-  uno nuevo aparece solo, sin tocar la plantilla.
-  La fecha se escribe en español y con hora de 12 horas ("domingo 6 de diciembre de 2026, 8:15 a. m.")
-  sin depender del idioma del navegador: el Locale va fijo en la plantilla.
-  Íconos: SVG en línea solo con atributos de presentación (la CSP no permite style en línea).
-  Depende de: ReportController.
--->
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Reporte')}"></head>
 <body class="page-center">

@@ -20,15 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.attendance.attendance.domain.AttendanceRecord;
 
-/**
- * <h2>Propósito</h2>
- * {@code AttendancePersistenceAdapter} contra una base real: solo la PK duplicada significa
- * "ya registrado"; cualquier otra violación de integridad se propaga.
- *
- * <h2>Por qué sin transacción</h2>
- * En la app {@code RegisterAttendanceService} no abre transacción: cada operación del repositorio es la
- * suya. La prueba hace lo mismo para que el choque con la PK no deje inutilizada una transacción común.
- */
 @DataJpaTest
 @Import(AttendancePersistenceAdapter.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -55,14 +46,12 @@ class AttendancePersistenceAdapterTest {
 
     @Test
     void otherIntegrityViolationsArePropagated() {
-        // La sesión no existe: viola la FK, no la PK. No debe mostrarse como "ya registrado".
         final long participantId = sessionAndParticipant()[1];
 
         assertThatThrownBy(() -> adapter.save(new AttendanceRecord(999_999L, participantId, NOW)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
-    // Inserta un curso, una sesión abierta y un participante; devuelve {sessionId, participantId}.
     private long[] sessionAndParticipant() {
         final int n = SEQUENCE.incrementAndGet();
         final long courseId = insert("INSERT INTO courses (code, group_code, name, instructor_email) "
