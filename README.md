@@ -2,11 +2,24 @@
 
 El instructor proyecta un QR que cambia cada N segundos. El participante lo escanea, inicia sesión con su cuenta institucional (cualquier proveedor OIDC), toca "Registrar mi asistencia" y queda registrada. Al final, el instructor cierra la sesión y descarga el reporte.
 
-Nació para la Universidad de Antioquia, pero **nada del código depende de una institución, un proveedor de login o un motor de base de datos**: todo eso va en configuración.
+Está hecho para la Universidad de Antioquia. El nombre de la institución, los dominios de correo, el proveedor de login y la base de datos van en configuración; los textos de la portada, en cambio, mencionan a la UdeA de forma fija.
 
-> Estado: funcional de punta a punta, con pruebas unitarias, web y de integración. Cada archivo conserva su Javadoc (propósito, principio SOLID, entradas/salidas y dependencias).
+> Estado: funcional de punta a punta, con pruebas unitarias, web y de integración.
 >
 > **Poner en producción:** ver [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) (servidor, PostgreSQL, HTTPS, proveedor de login, copias de seguridad).
+
+## Pantallas
+
+| Pantalla | Qué ofrece |
+|----------|------------|
+| Portada | Inicio de sesión y "Cómo funciona" en 3 pasos; con sesión iniciada, acceso a los cursos (instructor) o indicación para escanear (participante) |
+| Mis cursos | Un curso por tarjeta e importación de inscritos por CSV, con tabla de ejemplo y resumen de filas importadas y omitidas |
+| Proyección | QR, cuenta regresiva hasta el próximo código, contador de asistentes y botón para cerrar la sesión |
+| Registro (celular) | Confirmación con la cuenta que se va a registrar, protegida contra el doble toque, y resultado |
+| Reporte | Fecha de la sesión y descarga del reporte |
+| Errores | Páginas 403, 404 y genérica con botón para volver |
+
+Las vistas comparten el `<head>` y el encabezado (`templates/fragments/layout.html`), con un menú de usuario para cerrar sesión; la portada y la proyección no muestran ese encabezado. Los íconos son SVG en línea, compatibles con la CSP.
 
 ## Requisitos
 
@@ -36,6 +49,8 @@ En los perfiles `dev` y `postgres` la aplicación lee `.env` sola (`spring.confi
 - Ejecuta los comandos **desde la raíz del proyecto**: la ruta del `.env` es relativa al directorio de ejecución y, si no lo encuentra, se ignora en silencio.
 - No pongas comillas en los valores: `OIDC_CLIENT_ID="abc"` se leería con las comillas incluidas.
 - Las variables de entorno reales tienen prioridad sobre el `.env`; en producción defínelas en el servidor y no uses el archivo.
+
+Para probar el login en `dev` necesitas cuentas `@udea.edu.co`: ponlas en `DEV_INSTRUCTOR_EMAIL` y `DEV_PARTICIPANT_EMAIL` del `.env`. El instructor queda como dueño del curso `DEMO-101` y el participante queda inscrito en él.
 
 ### Perfiles
 
@@ -163,4 +178,4 @@ Extensiones típicas (sin tocar servicios ni plantillas):
 
 Checkstyle hace fallar el build si se incumplen: sin números mágicos, métodos de ≤ 25 líneas, sin `if` anidados profundos, sin imports con `*`, sin `catch` vacíos ni `catch (Exception)`, sin `while (true)` / `for (;;)`, sin `X.now()` (usa el `Clock` inyectado) y sin `@Autowired` (inyección por constructor).
 
-Además: DTOs y objetos de valor como `record`; nunca devolver `null` (usa `Optional`); resultados de negocio con `sealed interface`; código en inglés y documentación en español; los puntos críticos de seguridad van marcados con `// SECURITY:`.
+Además: DTOs y objetos de valor como `record`; nunca devolver `null` (usa `Optional`); resultados de negocio con `sealed interface`; código en inglés y documentación en español, sin comentarios en el código: las explicaciones van en este README y en `docs/`.
